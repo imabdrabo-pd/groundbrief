@@ -1,5 +1,5 @@
-/* The page works without this file. It adds two things: the current section in
-   the contents list, and full-size screenshots. */
+/* The page works without this file. It adds the current section in the contents
+   list, full-size screenshots, and folded detail in the printed copy. */
 (function () {
   var links = {};
   document.querySelectorAll('.toc a').forEach(function (a) {
@@ -31,6 +31,15 @@
   addEventListener('resize', queue);
   mark();
 
+  var folded = [];
+  addEventListener('beforeprint', function () {
+    folded = Array.prototype.slice.call(document.querySelectorAll('details:not([open])'));
+    folded.forEach(function (d) { d.open = true; });
+  });
+  addEventListener('afterprint', function () {
+    folded.forEach(function (d) { d.open = false; });
+  });
+
   var box = document.querySelector('.lightbox');
   if (!box || !box.showModal) return;
   var image = box.querySelector('img');
@@ -40,7 +49,7 @@
       var source = button.querySelector('img');
       image.src = source.src;
       image.alt = source.alt;
-      title.textContent = button.parentNode.querySelector('h5').textContent;
+      title.textContent = button.parentNode.querySelector('.shot-title').textContent;
       box.showModal();
     });
   });

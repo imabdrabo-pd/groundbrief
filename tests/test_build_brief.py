@@ -111,6 +111,15 @@ class Validation(Base):
         del self.find("scorecard")["features"][0]["scores"]["Slotwise"]
         self.assertError('score for "Slotwise"')
 
+    def test_every_section_needs_a_takeaway(self):
+        del self.brief["takeaways"]["market"]
+        self.assertError("takeaways.market is missing")
+
+    def test_direct_competitors_need_screens(self):
+        items = self.find("screens")["items"]
+        items[:] = [i for i in items if i["competitor"] != "Slotwise"]
+        self.assertError("No screens for Slotwise")
+
     def test_unsafe_source_url(self):
         self.brief["sources"][0]["url"] = "javascript:alert(1)"
         self.assertError("must start with http")
@@ -188,6 +197,11 @@ class Rendering(Base):
         self.assertNotIn('href="javascript', out)
         self.assertIn("<strong>ok</strong>", out)
 
+    def test_detail_is_folded_but_present(self):
+        out = self.render()
+        self.assertIn("<summary>More detail: A typical day at the front desk</summary>", out)
+        self.assertIn("They call each unconfirmed patient", out)
+
     def add_screen(self):
         (self.dir / "a.png").write_bytes(PNG)
         item = self.find("screens")["items"][0]
@@ -218,6 +232,7 @@ class Rendering(Base):
         self.assertIn('href="appointment-no-shows.html" lang="en"', out)
         for text in (*bb.SECTION_TITLES_AR.values(), bb.LABELS_AR["contents"]):
             self.assertIn(text, out)
+        out = out[out.index("<body>"):out.index("<script>")]
         for text in (*bb.SECTION_TITLES.values(), "Contents", "Sourced", "Where it breaks"):
             self.assertNotIn(text, out)
 
@@ -237,8 +252,8 @@ class Contrast(unittest.TestCase):
     def test_pairs(self):
         css = (ROOT / "skills/domain-intelligence-brief/assets/brief.css").read_text("utf-8")
         self.vars = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css))
-        for surface in ("page", "card", "soft", "lime-soft"):
-            for text in ("muted", "body", "ink"):
+        for surface in ("page", "card", "panel", "panel-strong", "lime-soft"):
+            for text in ("muted", "body", "strong", "ink"):
                 self.assertGreaterEqual(self.ratio(text, surface), 4.5, (text, surface))
             self.assertGreaterEqual(self.ratio("edge", surface), 3, ("edge", surface))
         self.assertGreaterEqual(self.ratio("lime", "ink"), 4.5)

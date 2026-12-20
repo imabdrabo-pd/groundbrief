@@ -12,7 +12,6 @@ import argparse
 import base64
 import html
 import json
-import mimetypes
 import re
 import sys
 from pathlib import Path
@@ -40,11 +39,13 @@ ORDER = {
 BLIND_SPOT = {"designer": ["business"], "pm": ["users", "current"]}
 
 EVIDENCE = ("sourced", "inferred", "unverified")
+IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+               ".gif": "image/gif", ".webp": "image/webp"}
 SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
 # Every fixed word on the page. meta.labels can override any of them.
 LABELS = {
-    "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
+    "kind": "Domain intelligence brief", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
     "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
     "designer": "Designer", "pm": "Product manager",
     "blind_spot": "Common blind spot", "blind_spot_designer": "Designers tend to skip this one.",
@@ -77,7 +78,7 @@ LABELS = {
     "why_now": "Why now", "unlocks": "What it unlocks",
     "when": "When", "how": "How", "outcome": "You leave with",
     "gap": "Research gap", "insight": "Insight", "warning": "Watch out",
-    "v1": "V1: reach the target", "v2": "V2: defend it",
+    "v1": "V1: reach the target", "v2": "V2: defend it", "more": "More detail",
 }
 
 SECTION_TITLES_AR = {
@@ -93,7 +94,7 @@ SECTION_TITLES_AR = {
 }
 
 LABELS_AR = {
-    "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
+    "kind": "موجز دراسة المجال", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
     "market": "السوق", "product": "المنتج", "role": "كُتب لـ", "date": "التاريخ",
     "designer": "مصمم المنتج", "pm": "مدير المنتج",
     "blind_spot": "نقطة عمياء شائعة", "blind_spot_designer": "كثيرًا ما يتجاوز المصممون هذا القسم.",
@@ -126,7 +127,7 @@ LABELS_AR = {
     "why_now": "لماذا الآن", "unlocks": "ما يتيحه",
     "when": "متى", "how": "كيف", "outcome": "ما تخرج به",
     "gap": "معلومة ناقصة", "insight": "ملاحظة مهمة", "warning": "انتبه",
-    "v1": "الإصدار الأول: بلوغ الهدف", "v2": "الإصدار الثاني: الحفاظ عليه",
+    "v1": "الإصدار الأول: بلوغ الهدف", "v2": "الإصدار الثاني: الحفاظ عليه", "more": "مزيد من التفاصيل",
 }
 
 # The two supported languages. Direction comes from the language and can't be set apart from it.
@@ -200,7 +201,7 @@ ITEM_REQUIRED = {
     "stats": ["value", "label"], "mechanics": ["name", "kind", "steps", "unsolved"],
     "opportunities": ["title", "why_now", "unlocks"],
     "activities": ["name", "why", "when", "how", "outcome"],
-    "screens": ["title", "competitor", "kind", "job", "shows", "takeaway"],
+    "screens": ["title", "competitor", "kind", "job", "shows"],
 }
 
 
@@ -278,6 +279,14 @@ def validate(brief, base):
                 walk(value, f"{where}[{i}]")
 
     walk(brief.get("summary") or {}, "summary")
+    takeaways = brief.get("takeaways") or {}
+    walk(takeaways, "takeaways")
+    for key in SECTION_TITLES:
+        point = as_claim(takeaways.get(key) or "").get("text", "")
+        if not point:
+            err(f'takeaways.{key} is missing. Say the main point of the section in one sentence.')
+        elif len(point.split()) > 30:
+            warn(f"takeaways.{key} has {len(point.split())} words. Keep it under 30.")
     sections = brief.get("sections") or {}
     for key in sections:
         if key not in SECTION_TITLES:
@@ -311,13 +320,27 @@ def validate(brief, base):
                       ("swot", "the SWOT")):
         if kind not in seen:
             warn(f"No {kind} block, so the brief has no {why.replace('the ', '')}.")
+    blocks = [b for key in SECTION_TITLES for b in sections.get(key) or []]
+    shown = {i.get("competitor") for b in blocks if b.get("type") == "screens" for i in b.get("items") or []}
+    for block in blocks:
+        for item in (block.get("items") or []) if block.get("type") == "mechanics" else []:
+            if item.get("name") not in shown:
+                tell = err if item.get("kind") == "direct" else warn
+                tell(f'No screens for {item.get("name")}. Add them from its help center, '
+                     "or add an entry with missing_reason saying where you looked.")
     for unused in sorted(str(s) for s in source_ids - cited if s):
         warn(f'Source "{unused}" is never cited.')
     return errors, warnings
 
 
 def check_block(kind, block, where, status, lang, base, err, warn):
-    if kind == "table":
+    if kind == "text":
+        for part in re.split(r"\n\s*\n", block["body"]):
+            if len(part.split()) > 60:
+                warn(f"{where}: a paragraph has {len(part.split())} words. Split it, or turn it into a list.")
+    elif kind == "list" and len(block["items"]) > 7:
+        warn(f"{where}: {len(block['items'])} items. Keep the strongest 7 or fewer.")
+    elif kind == "table":
         for j, row in enumerate(block["rows"]):
             if len(row) != len(block["columns"]):
                 err(f"{where}.rows[{j}]: {len(row)} cells for {len(block['columns'])} columns.")
@@ -375,6 +398,12 @@ def check_block(kind, block, where, status, lang, base, err, warn):
         if not block.get("target_evidence"):
             warn(f"{where}: add target_evidence. An empty quadrant can be empty because nobody wants it.")
     elif kind == "screens":
+        flows = {}
+        for item in block["items"]:
+            flows.setdefault((item.get("competitor"), item.get("job")), []).append(item)
+        for (name, job), items in flows.items():
+            if not any(i.get("takeaway") for i in items):
+                err(f"{where}: {name} ({job}) needs a takeaway on at least one screen.")
         for j, item in enumerate(block["items"]):
             label = f"{where}.items[{j}]"
             if item.get("kind") not in ("direct", "indirect"):
@@ -394,8 +423,8 @@ def check_block(kind, block, where, status, lang, base, err, warn):
             path = base / item["src"]
             if not path.is_file():
                 err(f"{label}: image not found: {item['src']}")
-            elif not (mimetypes.guess_type(path.name)[0] or "").startswith("image/"):
-                err(f"{label}: not an image file: {item['src']}")
+            elif path.suffix.lower() not in IMAGE_TYPES:
+                err(f"{label}: use a PNG, JPEG, GIF or WebP image: {item['src']}")
             elif path.stat().st_size > 1_500_000:
                 warn(f"{label}: {item['src']} is over 1.5 MB. Resize it to about 1400px wide.")
     elif kind == "swot":
@@ -476,6 +505,29 @@ class Renderer:
         head = f'<p class="tone">{self.t(tone)}</p>'
         return f'<div class="callout {tone}">{head}{self.title(b)}<p>{inline(b["body"])}{self.marks(b)}</p></div>'
 
+    def fold(self, label, inner):
+        return f'<details class="more"><summary>{esc(label)}</summary>{inner}</details>'
+
+    def blocks(self, blocks):
+        """Render a section. Neighbouring blocks marked "detail" share one fold."""
+        out, held, names = "", "", []
+
+        def release():
+            label = self.labels["more"] + (": " + self.lang["comma"].join(names) if names else "")
+            return self.fold(label, held) if held else ""
+        for block in blocks:
+            inner = self.block(block)
+            if not inner:
+                continue
+            if block.get("detail"):
+                held += inner
+                name = block.get("title") or block.get("caption")
+                if name:
+                    names.append(name)
+            else:
+                out, held, names = out + release() + inner, "", []
+        return out + release()
+
     def scroll(self, label, inner):
         return f'<div class="scroll" role="region" aria-label="{esc(label)}" tabindex="0">{inner}</div>'
 
@@ -502,7 +554,7 @@ class Renderer:
                 for k in ("system", "manual", "pain") if step.get(k))
             flag = f'<span class="flag">{self.t("critical")}</span>' if step.get("critical") else ""
             cls = ' class="is-critical"' if step.get("critical") else ""
-            out += (f'<li{cls}><p class="who">{inline(step["who"])} {flag}</p>'
+            out += (f'<li{cls}><p class="who">{inline(step["who"])}{flag}</p>'
                     f'<p class="action">{inline(step["action"])}{self.marks(step)}</p>'
                     + (f"<dl>{rows}</dl>" if rows else "") + "</li>")
         return f'{self.title(b)}<ol class="workflow">{out}</ol>{self.unsolved(b)}'
@@ -557,7 +609,7 @@ class Renderer:
         table = (f'<table class="matrix"><caption>{esc(label)}</caption><thead><tr><th scope="col">{self.t("feature")}</th>'
                  f'<th scope="col">{self.t("weight")}</th>{head}</tr></thead>{body}'
                  f'<tfoot><tr><th scope="row" colspan="2">{self.t("total")}</th>{totals}</tr></tfoot></table>')
-        return out + self.scroll(label, table)
+        return out + self.fold(label, self.scroll(label, table))
 
     def b_map(self, b):
         x, y = b["x"], b["y"]
@@ -581,7 +633,7 @@ class Renderer:
 
     def image(self, item):
         path = self.base / item["src"]
-        mime = mimetypes.guess_type(path.name)[0]
+        mime = IMAGE_TYPES[path.suffix.lower()]
         return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
     def b_screens(self, b):
@@ -591,21 +643,34 @@ class Renderer:
             items = [i for i in b["items"] if i["job"] == job]
             if not items:
                 continue
-            cards = ""
+            flows = {}
             for i in items:
-                if i.get("src") and not self.public:
-                    media = (f'<button type="button" class="shot"><img src="{self.image(i)}" alt="{esc(i["alt"])}">'
-                             f'<span class="shot-label">{self.t("enlarge")}</span></button>')
-                elif i.get("src"):
-                    media = ""
-                else:
-                    media = f'<p class="noshot"><strong>{self.t("no_screen")}</strong>{inline(i["missing_reason"])}</p>'
-                link = (f'<p><a href="{esc(i["url"])}">{self.t("source")}: {esc(i["competitor"])}</a></p>' if i.get("url") else "")
-                cards += (f'<li>{media}<div class="shot-body"><h5>{inline(i["title"])}</h5>'
-                          f'<p class="meta-line">{esc(i["competitor"])} <span class="chip">{self.t(i["kind"])}</span></p>'
-                          f'<p>{inline(i["shows"])}</p><p><strong>{self.t("takeaway")}:</strong> {inline(i["takeaway"])}</p>{link}</div></li>')
-            out += f'<h4>{self.t(job)} <small>{self.t(job + "_help")}</small></h4><ul class="screens">{cards}</ul>'
+                flows.setdefault(i["competitor"], []).append(i)
+            out += f'<h4 class="job">{self.t(job)} <small>{self.t(job + "_help")}</small></h4>'
+            for name, steps in flows.items():
+                out += self.flow(name, steps)
         return out
+
+    def flow(self, name, steps):
+        """One competitor's screens, in the order a person meets them."""
+        cards, links = "", {}
+        for n, i in enumerate(steps, 1):
+            if i.get("url"):
+                links[i["url"]] = i.get("article") or name
+            media = ""
+            if i.get("src") and not self.public:
+                media = (f'<button type="button" class="shot"><img src="{self.image(i)}" alt="{esc(i["alt"])}">'
+                         f'<span class="shot-label">{self.t("enlarge")}</span></button>')
+            elif not i.get("src"):
+                media = f'<p class="noshot"><strong>{self.t("no_screen")}</strong>{inline(i["missing_reason"])}</p>'
+            number = f'<span class="step-n" aria-hidden="true">{n}</span>' if len(steps) > 1 else ""
+            cards += (f'<li>{media}<div class="shot-body">{number}<div><p class="shot-title">{inline(i["title"])}</p>'
+                      f'<p>{inline(i["shows"])}</p></div></div></li>')
+        lessons = [i["takeaway"] for i in steps if i.get("takeaway")]
+        found = " ".join(f'<a href="{esc(u)}">{self.t("source")}: {esc(t)}</a>' for u, t in links.items())
+        return (f'<section class="flow"><h5>{esc(name)} <span class="chip">{self.t(steps[0]["kind"])}</span></h5>'
+                f'<ol class="screens">{cards}</ol><div class="lesson"><strong>{self.t("takeaway")}</strong>'
+                f'{self.bullets(lessons)}</div>' + (f'<p class="flow-links">{found}</p>' if found else "") + "</section>")
 
     def b_swot(self, b):
         out = ""
@@ -646,13 +711,14 @@ class Renderer:
                         + (self.bullets(summary["points"]) if summary.get("points") else "") + "</section>")
         nav = body = ""
         for n, key in enumerate(ORDER[role], 1):
-            blocks = "".join(self.block(b) for b in self.brief["sections"][key])
+            point = f'<p class="point">{self.claim(self.brief["takeaways"][key])}</p>'
+            blocks = self.blocks(self.brief["sections"][key])
             blind = ""
             if key in BLIND_SPOT[role]:
                 blind = f'<p class="blind"><strong>{self.t("blind_spot")}.</strong> {self.t("blind_spot_" + role)}</p>'
             nav += f'<li><a href="#{key}"><span aria-hidden="true">{n}</span>{esc(titles[key])}</a></li>'
             body += (f'<section class="sec" id="{key}" aria-labelledby="h-{key}"><h2 id="h-{key}">'
-                     f'<span class="sec-n" aria-hidden="true">{n}</span>{esc(titles[key])}</h2>{blind}{blocks}</section>')
+                     f'<span class="sec-n" aria-hidden="true">{n}</span>{esc(titles[key])}</h2>{point}{blind}{blocks}</section>')
         sources = self.brief.get("sources") or []
         if sources:
             items = ""
@@ -699,7 +765,7 @@ class Renderer:
 </head>
 <body>
 <a class="skip" href="#main">{self.t('skip')}</a>
-<header class="hero"><div class="wrap">{switch}<h1>{esc(meta['title'])}</h1>{subtitle}<dl class="facts">{facts_html}</dl></div></header>
+<header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div class="cover-main"><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><div class="cover-marks" aria-hidden="true"><i></i><i></i><i></i></div></div><dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
 <nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
 <main id="main" tabindex="-1">{summary_html}{meter}{body}</main>

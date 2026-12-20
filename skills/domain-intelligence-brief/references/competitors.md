@@ -46,26 +46,59 @@ Place each product from 0 to 100 on both axes. Positions are judgments, so expla
 
 Follow the map with a `roadmap` block: V1 is the least that reaches the target, V2 extends or defends it.
 
-## Layer 4: Screens (`screens` block)
+## Layer 4: Feature screens (`screens` block)
 
-Mechanics are claims. Screens are evidence. Collect them for two jobs:
+Show the reader what the feature looks like in each product. Mechanics are claims; screens are evidence. **Every direct competitor needs at least one screen, or an entry saying why there isn't one.** The build stops otherwise. Put this block right after the mechanics.
+
+Collect screens for two jobs:
 
 - **Setup:** doing the job for the first time (creating, configuring, connecting, publishing)
-- **Maintenance:** keeping it right afterwards (editing, syncing, fixing errors, approving)
+- **Maintenance:** keeping it right afterwards (editing, filling, syncing, fixing errors, approving)
 
-Where to look, in order:
+### 1. Find the right articles
 
-1. A design reference tool such as Mobbin, if one is connected. Search for the pattern as well as the brand.
-2. Public help centers and documentation, using a browser if you have one.
-3. Screenshots the user provides.
+Support articles, FAQs and product guides show the real interface step by step. For each competitor search:
 
-Never invent, redraw or generate a competitor screen. Do not sign up for a product or get around a login to get one. If no screen is available, add the item with `missing_reason` and no `src`.
+- `[competitor] help center [feature]`
+- `[competitor] how to [task the user does]`
+- `[competitor] support [feature] settings`
+- `[competitor] FAQ [problem]`
 
-For each screen record what it shows (one line, mechanics), the takeaway ("We should…" or "Avoid…"), the source URL, and alt text that tells a blind colleague what the layout is and what matters in it. Resize images to about 1400px wide before building, with whatever image tool is available.
+Prefer the competitor's own help center, documentation or product update posts. Next best are its community forum and tutorials by partners. Marketing pages come last: their images are often staged. Open the article before using it, and note the date. Old screens may no longer match the product, so say so when an article is more than two years old.
+
+### 2. Save the screens
+
+```bash
+python3 scripts/help_images.py list "https://help.example.com/article"
+python3 scripts/help_images.py save "https://help.example.com/article" 2 3 5 --out img --name rival-waitlist
+```
+
+`list` shows every image with the heading and text around it, so you can choose the ones that show the feature. `save` stores them in the order you give and shrinks wide ones.
+
+If the script can't read the page, open it in a browser and take screenshots of the images there. A connected design reference tool such as Mobbin, or screenshots from the user, also work.
+
+**Look at every saved image before using it.** Keep it only if it shows the feature's real interface clearly. Drop banners, logos, icons, illustrations, stock photos and marketing mockups. Check that no real person's private details are visible.
+
+### 3. Tell the flow
+
+Add 2 to 5 screens per competitor and job, in the order a person meets them. The page groups them into one numbered flow per competitor. For each screen:
+
+- `title`: what the person does here ("Pick a patient from the list")
+- `shows`: one line on the design: what is on the screen and how it behaves
+- `alt`: what a blind colleague would need to know about the layout
+- `url` and `article`: the article's address and title
+
+Give each flow at least one `takeaway`, as "We should…" or "Avoid…".
+
+### 4. Compare
+
+After the flows, add a short list of what the screens revealed that the text missed, and the patterns worth adapting, naming where each comes from.
+
+### Limits
+
+Never invent, redraw or generate a competitor screen. Never sign up, sign in or get around a block to reach one. If nothing is available, add the entry with `missing_reason` and say where you looked: "Help center and FAQ checked, the articles have no images."
 
 Screens belong to their owners. Keep them in internal briefs. The `--public` build leaves them out.
-
-Follow the screens with 2 or 3 things they revealed that the text research missed, and a short list of patterns worth adapting, naming where each comes from.
 
 ## Synthesis
 

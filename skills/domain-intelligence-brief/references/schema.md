@@ -13,6 +13,7 @@
     "alternate": { "lang": "ar", "href": "brief.ar.html" }
   },
   "summary": { "headline": "…", "points": ["…", "…"] },
+  "takeaways": { "overview": "…", "users": "…", "current": "…", "workflow": "…", "competitors": "…", "business": "…", "market": "…", "swot": "…", "next": "…" },
   "sources": [
     { "id": "s1", "title": "…", "publisher": "…", "date": "2025", "url": "https://…", "accessed": "12 March 2026" }
   ],
@@ -23,6 +24,7 @@
 }
 ```
 
+- `takeaways` needs one claim per section: the sentence to remember, under 30 words.
 - `role` is `designer` or `pm`. The script orders the sections.
 - `product.status` is `existing`, `planned` or `none`. With `none`, leave `name` out.
 - All 9 sections are required, each with at least one block. Found nothing? Use a `callout` with `"tone": "gap"`.
@@ -44,7 +46,7 @@ Text accepts `**bold**`, `*emphasis*`, `` `code` `` and `[label](https://…)`. 
 
 ## Blocks
 
-Every block has a `type`. All except `heading` and `table` can take a `title`. Any block can be `"internal": true`, which leaves it out of `--public` builds.
+Every block has a `type`. All except `heading` and `table` can take a `title`. Any block can be `"internal": true`, which leaves it out of `--public` builds, or `"detail": true`, which folds it. Neighbouring detail blocks share one fold.
 
 | Type | Fields |
 |---|---|
@@ -80,7 +82,8 @@ Every block has a `type`. All except `heading` and `table` can take a `title`. A
 { "title": "Choosing when reminders go out", "competitor": "Rival", "kind": "direct", "job": "setup",
   "src": "img/rival-reminders.jpg", "alt": "Settings form with three reminder rows, each with a channel and a delay.",
   "shows": "Each reminder has its own channel and timing.",
-  "takeaway": "We should start with one sensible default.", "url": "https://…" }
+  "takeaway": "We should start with one sensible default.",
+  "url": "https://…", "article": "Set up reminders" }
 ```
 
-`job` is `setup` or `maintenance`. `src` is relative to `brief.json` and needs `alt` and `url`. If there is no screen, replace `src` and `alt` with `"missing_reason": "…"`.
+Screens with the same competitor and job become one numbered flow, in the order listed. `competitor` must match the name in `mechanics`. Each flow needs at least one `takeaway`. `job` is `setup` or `maintenance`. `src` is relative to `brief.json` and needs `alt` and `url`. If there is no screen, replace `src` and `alt` with `"missing_reason": "…"`, saying where you looked. Images can be PNG, JPEG, GIF or WebP.

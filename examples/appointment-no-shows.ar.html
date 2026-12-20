@@ -6,238 +6,290 @@
 <title>التغيّب عن المواعيد</title>
 <style>
 /* Domain Intelligence Brief
-   Contrast, measured: --ink on --page 16.7, --body on --card 9.9, --muted on --card 7.2,
-   --muted on --page 6.9, --lime on --ink 14.8. Lime never carries meaning on a light
-   surface by itself (1.1:1), so it always sits on ink or inside an ink outline. */
+
+   Grays do most of the work, from the page up to the text:
+   page > card > panel for surfaces, and ink > body > muted for words.
+   Black is for headings. Lime marks only what matters most: critical steps, the reader's
+   own product, and the current place in the contents. Lime is nearly invisible on white
+   (1.1:1), so it always has dark text or a dark outline with it.
+
+   Every text pair is at least 4.5:1 and every chart mark at least 3:1. The tests check this. */
 :root {
-  --page: #fafafa; --card: #ffffff; --soft: #f5f5f5; --line: #d6d6d6; --edge: #767676;
-  --muted: #575757; --body: #434343; --ink: #1a1a1a;
+  --page: #ebebeb; --card: #ffffff; --panel: #f5f5f5; --panel-strong: #e6e6e6;
+  --line: #dedede; --edge: #767676;
+  --ink: #1a1a1a; --strong: #292929; --body: #434343; --muted: #575757;
   --lime: #e1f86b; --lime-soft: #f3fdc7;
-  --stripe: repeating-linear-gradient(135deg, #767676 0 2px, #ffffff 2px 6px);
+  --stripe: repeating-linear-gradient(135deg, #767676 0 2px, #f5f5f5 2px 6px);
+  --radius: 16px;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.25rem; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--body); font: 1.0625rem/1.65 Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", sans-serif; overflow-wrap: break-word; }
-h1, h2, h3, h4, h5 { color: var(--ink); line-height: 1.2; margin: 0; text-wrap: balance; }
+h1, h2, h3, h4, h5 { color: var(--strong); line-height: 1.25; margin: 0; text-wrap: balance; }
 p, ul, ol, dl, dd { margin: 0; }
-strong, b { color: var(--ink); }
-a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: .2em; }
-a:hover { text-decoration-thickness: 3px; }
-code { font: .92em ui-monospace, Menlo, Consolas, monospace; background: var(--soft); padding: .1em .3em; border-radius: 4px; }
+strong, b { color: var(--strong); font-weight: 600; }
+a { color: var(--ink); text-decoration-color: var(--edge); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+code { font: .92em ui-monospace, Menlo, Consolas, monospace; background: var(--panel-strong); padding: .1em .3em; border-radius: 4px; }
 small { font-size: .875rem; font-weight: 400; color: var(--muted); }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--lime); border-radius: 4px; }
-main:focus, .sources li:focus { outline: none; }
-.wrap { max-width: 78rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
-.skip { position: absolute; inset-inline-start: 1rem; top: -6rem; z-index: 9; background: var(--lime); color: var(--ink); padding: .75rem 1.25rem; border-radius: 8px; font-weight: 600; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--lime); border-radius: 6px; }
+main:focus, .sources li:focus { outline: none; box-shadow: none; }
+.wrap { max-width: 80rem; margin-inline: auto; padding-inline: clamp(.75rem, 3vw, 2rem); }
+.skip { position: absolute; inset-inline-start: 1rem; top: -6rem; z-index: 9; background: var(--ink); color: #fff; padding: .75rem 1.25rem; border-radius: 8px; font-weight: 600; }
 .skip:focus { top: 1rem; }
 
-/* Header */
-.hero { background: var(--ink); color: #e6e6e6; padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(1.75rem, 4vw, 3rem); }
-.hero h1 { color: #fff; font-size: clamp(2.25rem, 6.2vw, 4.75rem); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; max-width: 17ch; }
-.switch { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
-.switch a { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem 1.25rem; border: 1px solid #a5a5a5; border-radius: 8px; text-decoration: none; font-weight: 600; }
-.switch a:hover { background: var(--lime); color: var(--ink); border-color: var(--lime); }
-.hero :focus-visible { outline-color: var(--lime); box-shadow: none; }
-/* Arabic letters join, so spacing between them breaks words. The script also needs taller lines and has no italics. */
-:lang(ar), :lang(ar) * { letter-spacing: 0 !important; }
-:lang(ar) :is(.hero h1, h2, h3, h4, h5) { line-height: 1.35; }
-:lang(ar) .num { line-height: 1.4; }
-:lang(ar) em { font-style: normal; font-weight: 600; color: var(--ink); }
-.hero .sub { font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.5; max-width: 46ch; margin-top: 1.25rem; }
-.hero strong, .hero a { color: #fff; }
-.facts { display: flex; flex-wrap: wrap; gap: 1.25rem 3rem; margin-top: clamp(2rem, 5vw, 3.5rem); padding-top: 1.25rem; border-top: 1px solid #767676; }
-.facts dt { font-size: .875rem; color: #d6d6d6; }
-.facts dd { color: var(--lime); font-weight: 600; }
+/* White cards on the gray page */
+.hero, .toc, .summary, .evidence, .sec { background: var(--card); border-radius: var(--radius); }
+.summary, .evidence, .sec { padding: clamp(1.25rem, 3.5vw, 2.75rem); }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; padding-block: 1.25rem 3rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 
-/* Layout and contents */
-.layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(2rem, 5vw, 4rem); }
-.toc { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; padding: 4px; }
-.toc p { font-weight: 600; color: var(--ink); padding: 0 .75rem .5rem; }
+/* Cover. The three shapes are the evidence marks used inside: sourced, inferred, needs checking. */
+header.wrap { padding-top: 1.25rem; }
+.hero { background: var(--ink); color: #d6d6d6; padding: clamp(1.25rem, 3.5vw, 2.75rem); display: flex; flex-direction: column; gap: clamp(2.5rem, 7vw, 5.5rem); overflow: hidden; }
+.cover-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 500; }
+.switch a { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem 1.25rem; background: var(--body); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600; }
+.switch a:hover { background: var(--lime); color: var(--ink); }
+.cover-main { display: flex; justify-content: space-between; align-items: center; gap: 2rem 3rem; }
+.hero h1 { color: #fff; font-size: clamp(2.25rem, 6.2vw, 4.75rem); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; max-width: 14ch; }
+.hero .sub { font-size: clamp(1.0625rem, 1.7vw, 1.25rem); line-height: 1.55; max-width: 46ch; margin-top: 1.25rem; }
+.hero strong, .hero .sub a { color: #fff; }
+.hero :focus-visible { outline-color: var(--lime); box-shadow: none; }
+.cover-marks { display: flex; flex: none; }
+.cover-marks i { width: clamp(6rem, 12vw, 10rem); aspect-ratio: 1; border-radius: 50%; }
+.cover-marks i + i { margin-inline-start: clamp(-3rem, -3.4vw, -1.75rem); }
+.cover-marks i:nth-child(1) { background: var(--lime); z-index: 2; }
+.cover-marks i:nth-child(2) { background: linear-gradient(90deg, #a5a5a5 50%, #434343 50%); z-index: 1; }
+.cover-marks i:nth-child(3) { border: 2px dashed #a5a5a5; }
+.cover-marks i:nth-child(-n+2) { position: relative; box-shadow: 0 0 0 6px var(--ink); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem 2rem; padding-top: 1.25rem; border-top: 1px solid var(--muted); }
+.facts dt { font-size: .875rem; font-weight: 400; color: #a5a5a5; }
+.facts dd { color: var(--lime); font-weight: 600; line-height: 1.4; }
+
+/* Contents */
+.toc { position: sticky; top: 1.25rem; align-self: start; max-height: calc(100vh - 2.5rem); overflow-y: auto; padding: 1.25rem .75rem; }
+.toc p { font-weight: 600; color: var(--strong); padding: 0 .75rem .5rem; }
 .toc ol { list-style: none; padding: 0; }
-.toc a { display: flex; gap: .75rem; align-items: center; min-height: 44px; padding: .5rem .75rem; border-radius: 8px; color: var(--body); text-decoration: none; font-size: .9375rem; line-height: 1.3; }
-.toc a span { min-width: 1ch; font-variant-numeric: tabular-nums; color: var(--muted); }
-.toc a:hover { background: #e6e6e6; color: var(--ink); }
-.toc a[aria-current] { background: var(--ink); color: #fff; }
-.toc a[aria-current] span { color: var(--lime); }
+.toc a { display: flex; gap: .75rem; align-items: center; min-height: 44px; padding: .375rem .625rem; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .9375rem; line-height: 1.3; }
+.toc a span { display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 6px; background: var(--panel-strong); color: var(--muted); font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.toc a span:empty { background: none; }
+.toc a:hover { background: var(--panel); color: var(--ink); }
+.toc a[aria-current] { background: var(--panel-strong); color: var(--ink); }
+.toc a[aria-current] span:not(:empty) { background: var(--lime); color: var(--ink); }
 
 /* Opening */
-.summary h2, .evidence h2 { font-size: 1.125rem; }
-.summary .headline { font-size: clamp(1.375rem, 2.8vw, 1.875rem); line-height: 1.35; color: var(--ink); font-weight: 600; letter-spacing: -.012em; margin: .75rem 0 1.25rem; max-width: 36ch; }
-.evidence { margin-top: 2.5rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.meter { display: flex; gap: 3px; height: 1.25rem; margin: 1.25rem 0; }
-.meter i { border-radius: 3px; border: 1.5px solid var(--ink); min-width: .5rem; flex-basis: 0; }
-.seg-sourced { background: var(--ink); }
+.summary h2, .evidence h2 { font-size: 1rem; color: var(--muted); font-weight: 600; }
+.summary .headline { font-size: clamp(1.375rem, 2.8vw, 1.875rem); line-height: 1.35; color: var(--ink); font-weight: 650; letter-spacing: -.012em; margin: .625rem 0 1rem; max-width: 34ch; }
+.headline-marks { margin: -.375rem 0 1.25rem; }
+.summary ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.summary li { background: var(--panel); border-radius: 10px; padding: .75rem 1rem; line-height: 1.55; }
+.evidence { padding-block: clamp(1.25rem, 2.5vw, 1.75rem); }
+.evidence > p { color: var(--muted); font-size: .9375rem; }
+.meter { display: flex; gap: 3px; height: .75rem; margin: 1rem 0; }
+.meter i { border-radius: 3px; min-width: .5rem; flex-basis: 0; border: 1px solid var(--edge); }
+.seg-sourced { background: var(--body); border-color: var(--body) !important; }
 .seg-inferred { background: var(--stripe); }
 .seg-unverified { background: var(--card); }
-.evidence ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem 2rem; }
+.evidence ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem 1.5rem; }
 .evidence small { display: block; line-height: 1.45; }
-.ev { display: inline-flex; align-items: center; gap: .35em; font-size: .8125rem; line-height: 1.5; font-weight: 500; color: var(--muted); white-space: nowrap; vertical-align: baseline; }
-.ev::before { content: ""; width: .7em; height: .7em; border: 1.5px solid var(--ink); border-radius: 50%; flex: none; }
-.ev-sourced::before { background: var(--ink); }
-.ev-inferred::before { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.ev { display: inline-flex; align-items: center; gap: .35em; font-size: .8125rem; line-height: 1.5; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.ev::before { content: ""; width: .65em; height: .65em; border: 1.5px solid var(--muted); border-radius: 50%; flex: none; }
+.ev-sourced::before { background: var(--muted); }
+.ev-inferred::before { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
 .ev-unverified::before { border-style: dashed; }
 .cites { white-space: nowrap; }
-.headline-marks { margin: -.5rem 0 1.25rem; }
-.cites a { display: inline-block; min-width: 1.5rem; min-height: 1.5rem; line-height: 1.5rem; padding-inline: .3rem; text-align: center; font-size: .8125rem; font-weight: 600; background: #e6e6e6; border-radius: 6px; text-decoration: none; font-variant-numeric: tabular-nums; }
-.cites a:hover { background: var(--ink); color: #fff; }
+.cites a { display: inline-block; min-width: 1.5rem; min-height: 1.5rem; line-height: 1.5rem; padding-inline: .3rem; text-align: center; font-size: .8125rem; font-weight: 600; color: var(--body); background: var(--panel-strong); border-radius: 6px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cites a:hover { background: var(--body); color: #fff; }
 
-/* Sections */
-.sec { margin-top: clamp(3.5rem, 8vw, 6rem); padding-top: 1.5rem; border-top: 2px solid var(--ink); }
-.sec > h2 { font-size: clamp(1.75rem, 4vw, 2.625rem); letter-spacing: -.025em; display: flex; align-items: baseline; gap: .5em; }
-.sec-n { font-size: .5em; line-height: 1; letter-spacing: 0; background: var(--ink); color: var(--lime); border-radius: 6px; padding: .45em .65em; align-self: center; font-variant-numeric: tabular-nums; }
-.blind { display: inline-block; margin-top: 1rem; background: var(--lime); color: var(--ink); padding: .4rem .9rem; border-radius: 8px; font-size: .9375rem; }
+/* Sections: number and name, then the point, then the proof */
+.sec > h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.125rem; font-weight: 600; color: var(--muted); }
+.sec-n { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 8px; background: var(--panel-strong); color: var(--strong); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.point { margin-top: .875rem; font-size: clamp(1.25rem, 2.4vw, 1.625rem); line-height: 1.4; font-weight: 650; color: var(--ink); letter-spacing: -.01em; max-width: 44ch; text-wrap: pretty; }
+.blind { margin-top: .75rem; font-size: .9375rem; color: var(--muted); }
 .block { margin-top: 2rem; }
-.b-heading { margin-top: 3rem; }
 .b-heading + .block { margin-top: 1rem; }
-h3 { font-size: 1.375rem; letter-spacing: -.01em; margin-bottom: .875rem; }
-h4 { font-size: 1.125rem; }
-.block > p, .block > ul, .block > ol.steps, .summary ul { max-width: 68ch; }
-.block p + p { margin-top: .875rem; }
-.summary ul, .block > ul:not([class]), .swot ul, .opps dd ul { padding-inline-start: 1.25rem; }
-li::marker { color: var(--muted); }
-.summary li + li, .block > ul:not([class]) > li + li, .swot li + li { margin-top: .5rem; }
+h3 { font-size: 1.1875rem; margin-bottom: .75rem; }
+h4 { font-size: 1.0625rem; }
+h5 { font-size: 1.0625rem; }
+.block > p, .block > ul, .block > ol.steps { max-width: 68ch; }
+.block p + p { margin-top: .75rem; }
+.block > ul:not([class]), .q ul, .opps dd ul, .lesson ul { padding-inline-start: 1.25rem; }
+li::marker { color: var(--edge); }
+.block > ul:not([class]) > li + li, .q li + li { margin-top: .5rem; }
 .steps { padding-inline-start: 1.6rem; }
 .steps li { padding-inline-start: .25rem; }
 .steps li + li { margin-top: .4rem; }
-.steps li::marker { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.steps li::marker { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .note, .meta-line { font-size: .9375rem; color: var(--muted); max-width: 68ch; }
-.chip { display: inline-block; font-size: .8125rem; line-height: 1.5; font-weight: 500; color: var(--ink); background: #e6e6e6; border-radius: 6px; padding: 0 .5rem; }
-.chip-own { background: var(--lime); }
+.chip, .flag { display: inline-block; font-size: .8125rem; line-height: 1.6; font-weight: 500; border-radius: 6px; padding: 0 .5rem; }
+.chip { color: var(--body); background: var(--panel-strong); }
+.chip-own, .flag { background: var(--lime); color: var(--ink); }
 
-.callout { border-radius: 12px; padding: 1.25rem 1.5rem; max-width: 72ch; background: var(--lime-soft); border: 1px solid var(--ink); }
-.callout.warning { background: var(--ink); color: #e6e6e6; }
-.callout.warning strong, .callout.warning h3, .callout.warning a { color: #fff; }
-.callout.warning .tone { color: var(--lime); }
-.callout.warning .ev { color: #e6e6e6; }
-.callout.warning .ev::before { border-color: #fff; }
-.callout.warning .ev-sourced::before { background: #fff; }
-.callout.warning .ev-inferred::before { background: linear-gradient(90deg, #fff 50%, transparent 50%); }
-.callout.warning .cites a { color: var(--ink); }
+/* Detail that stays folded until it is wanted */
+.more { margin-top: 2rem; background: var(--panel); border-radius: 12px; }
+.more > summary { cursor: pointer; padding: .75rem 1.25rem; min-height: 48px; display: flex; align-items: center; gap: .75rem; font-weight: 600; color: var(--strong); list-style: none; border-radius: 12px; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: ""; flex: none; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.more[open] > summary::before { transform: translateY(2px) rotate(225deg); }
+.more > summary:hover { background: var(--panel-strong); }
+.more > .block { margin: 0; padding: .75rem 1.25rem 1.25rem; }
+.more > .scroll { margin: 0 .5rem .5rem; }
+.more .scroll { background: var(--card); }
+
+.callout { border-radius: 12px; padding: 1.125rem 1.375rem; background: var(--panel); }
+.callout.insight { background: var(--lime-soft); }
+.callout.warning { background: var(--panel-strong); }
 .callout.gap { background: var(--card); border: 2px dashed var(--edge); }
-.callout .tone { font-size: .9375rem; font-weight: 700; color: var(--ink); margin-bottom: .25rem; }
-.callout h3 { margin-bottom: .4rem; }
+.callout p { max-width: 68ch; }
+.callout .tone { font-size: .875rem; font-weight: 600; color: var(--muted); margin-bottom: .125rem; }
+.callout h3 { margin-bottom: .375rem; }
 .callout .tone + p { margin-top: 0; }
+.callout .cites a { background: var(--card); }
 
-.stats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 2rem; max-width: none !important; }
-.stats li { border-top: 2px solid var(--ink); padding-top: .75rem; }
-.num { display: block; font-size: clamp(2rem, 4.5vw, 2.875rem); line-height: 1.15; letter-spacing: -.03em; }
+.stats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; max-width: none !important; }
+.stats li { background: var(--panel); border-radius: 12px; padding: 1.125rem 1.25rem; line-height: 1.5; }
+.num { display: block; font-size: clamp(1.75rem, 3.5vw, 2.25rem); line-height: 1.2; letter-spacing: -.025em; color: var(--ink); font-weight: 700; }
 
 /* Tables */
-.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.scroll { overflow-x: auto; border-radius: 12px; background: var(--panel); }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.5; }
-caption { text-align: start; font-weight: 600; color: var(--ink); padding: 1rem; font-size: 1.0625rem; }
-th, td { text-align: start; vertical-align: top; padding: .75rem 1rem; border-top: 1px solid var(--line); min-width: 8.5rem; }
-thead th { background: var(--soft); color: var(--ink); font-weight: 600; }
-tbody th { color: var(--ink); font-weight: 600; min-width: 11rem; }
+caption { text-align: start; font-weight: 600; color: var(--strong); padding: 1rem 1.25rem .5rem; font-size: 1.0625rem; }
+th, td { text-align: start; vertical-align: top; padding: .75rem 1.25rem; min-width: 8.5rem; }
+tbody tr + tr > *, tbody + tbody > tr:first-child > * { border-top: 1px solid var(--line); }
+thead th { color: var(--muted); font-weight: 500; font-size: .875rem; padding-block: .375rem; border-bottom: 1px solid var(--line); }
+tbody th { color: var(--strong); font-weight: 600; min-width: 11rem; }
 .matrix tbody th[scope=row] { font-weight: 500; min-width: 15rem; }
 .matrix td { min-width: 7.5rem; }
-.matrix .group th { background: var(--ink); color: #fff; font-weight: 600; }
-tfoot th, tfoot td { border-top: 2px solid var(--ink); color: var(--ink); }
-.sc { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
-.sc::before { content: ""; width: .95rem; height: .95rem; border: 1.5px solid var(--ink); border-radius: 4px; flex: none; }
-.sc-full { color: var(--ink); font-weight: 600; }
-.sc-full::before { background: var(--ink); }
-.sc-partial::before { background: linear-gradient(0deg, var(--ink) 50%, transparent 50%); }
+.matrix .group th { background: var(--panel-strong); color: var(--strong); font-weight: 600; font-size: .875rem; padding-block: .5rem; }
+.matrix caption { display: none; }
+tfoot th, tfoot td { border-top: 2px solid var(--edge); color: var(--strong); }
+.sc { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; color: var(--muted); }
+.sc::before { content: ""; width: .875rem; height: .875rem; border: 1.5px solid var(--edge); border-radius: 4px; flex: none; }
+.sc-full { color: var(--strong); font-weight: 600; }
+.sc-full::before { background: var(--body); border-color: var(--body); }
+.sc-partial::before { background: linear-gradient(0deg, var(--edge) 50%, transparent 50%); }
 .sc-unknown::before { background: var(--stripe); border-style: dashed; }
 
-/* Scores: ink is confirmed, stripes are possible */
-.bars { list-style: none; padding: 0; max-width: 46rem; margin-bottom: 1rem; }
+/* Scores: solid is confirmed, striped is possible */
+.bars { list-style: none; padding: 0; margin-bottom: 1rem; }
 .bars li { display: grid; grid-template-columns: 13rem minmax(0, 1fr) 8.5rem; gap: .25rem 1rem; align-items: center; padding: .5rem 0; }
-.bar-name { font-weight: 500; color: var(--ink); line-height: 1.35; }
-.bar { position: relative; height: 1.25rem; background: #e6e6e6; border-radius: 4px; }
+.bar-name { font-weight: 500; color: var(--strong); line-height: 1.35; }
+.bar { position: relative; height: 1rem; background: var(--panel-strong); border-radius: 4px; }
 .bar i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 4px; }
 .bar .high { background: var(--stripe); border: 1px solid var(--edge); }
-.bar .low { background: var(--body); }
+.bar .low { background: var(--edge); }
 .own .bar .low { background: var(--lime); border: 2px solid var(--ink); }
 .bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .upto { font-size: .875rem; color: var(--muted); }
-.bars + .note { margin-bottom: 2rem; }
+.b-scorecard .more { margin-top: 1.25rem; }
 
-/* Workflow */
-.workflow { list-style: none; padding: 0; counter-reset: wf; }
-.workflow > li { counter-increment: wf; position: relative; padding: 0 0 2rem 3.5rem; }
-[dir=rtl] .workflow > li { padding: 0 3.5rem 2rem 0; }
-.workflow > li::before { content: counter(wf); position: absolute; inset-inline-start: 0; top: 0; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--ink); font-weight: 700; z-index: 1; }
-.workflow > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(1.125rem - 1px); top: 2.25rem; bottom: 0; width: 2px; background: var(--ink); }
-.workflow > .is-critical::before { background: var(--lime); }
-.who { font-size: .9375rem; font-weight: 600; color: var(--muted); min-height: 2.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.flag { background: var(--lime); color: var(--ink); border-radius: 6px; padding: 0 .5rem; font-size: .8125rem; }
-.action { font-size: 1.1875rem; line-height: 1.45; color: var(--ink); font-weight: 500; max-width: 60ch; }
-.block .who + .action { margin-top: 0; }
-.workflow dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem 2rem; margin-top: .875rem; font-size: .9375rem; line-height: 1.5; }
-dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
-.unsolved { max-width: 68ch; }
-.workflow + .unsolved { padding: 1.25rem 1.5rem; border: 1px solid var(--ink); border-radius: 12px; background: var(--card); }
+/* Workflow: every step has the same rows in the same place */
+.workflow { list-style: none; padding: 0; counter-reset: wf; display: grid; gap: .75rem; }
+.workflow > li { counter-increment: wf; position: relative; background: var(--panel); border-radius: 12px; padding: 1.125rem 1.25rem; padding-inline-start: 4.25rem; }
+.workflow > li::before { content: counter(wf); position: absolute; inset-inline-start: 1.125rem; top: 1.125rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 8px; background: var(--card); color: var(--muted); font-weight: 600; font-size: .9375rem; }
+.workflow > .is-critical { background: var(--panel-strong); }
+.workflow > .is-critical::before { background: var(--lime); color: var(--ink); }
+.who { font-size: .9375rem; color: var(--muted); display: flex; align-items: center; gap: .625rem; flex-wrap: wrap; min-height: 1.75rem; }
+.block .who + .action { margin-top: .125rem; }
+.action { font-size: 1.125rem; line-height: 1.45; color: var(--ink); font-weight: 600; }
+.workflow dl { margin-top: .75rem; display: grid; gap: .375rem; }
+.workflow dl > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 1rem; line-height: 1.5; font-size: 1rem; }
+dt { font-size: .9375rem; font-weight: 400; color: var(--muted); }
+.workflow dd { color: var(--body); }
+.workflow .wf-pain { background: var(--card); border-radius: 8px; padding: .5rem .75rem; margin-block-start: .25rem; margin-inline: -.75rem 0; }
+.is-critical .cites a { background: var(--card); }
+.workflow .wf-pain dt { font-weight: 600; color: var(--strong); }
+.workflow .wf-pain dd { color: var(--strong); }
+.workflow + .unsolved { margin-top: .75rem; padding: 1rem 1.25rem; border: 2px dashed var(--edge); border-radius: 12px; max-width: none; }
 
-/* Cards, used only where items are compared side by side */
-.mechanics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; }
-.mechanics article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
-.mechanics h4 { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
-.mechanics .lede { margin: .25rem 0 1rem; color: var(--muted); }
-.mechanics .steps { font-size: 1rem; line-height: 1.55; margin-top: 1rem; }
-.mechanics .unsolved { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.55; }
-.swot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
-.q { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
-.q h4 { margin-bottom: .75rem; }
-.q-opportunities { background: var(--lime-soft); border-color: var(--ink); }
-.opps { list-style: none; padding: 0; }
-.opps > li { padding-block: 1.5rem; border-top: 1px solid var(--line); }
-.opps > li:first-child { border-top: 0; padding-top: 0; }
-.opps h4 { font-size: 1.25rem; margin-bottom: .5rem; max-width: 48ch; }
+/* Side by side */
+.mechanics, .swot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
+.mechanics article, .q { background: var(--panel); border-radius: 12px; padding: 1.25rem; }
+.mechanics h4, .flow h5 { display: flex; flex-wrap: wrap; gap: .25rem .625rem; align-items: center; }
+.mechanics .lede { color: var(--muted); font-size: .9375rem; }
+.mechanics .steps { font-size: 1rem; line-height: 1.55; margin-top: .75rem; }
+.mechanics .unsolved { margin-top: .875rem; background: var(--card); border-radius: 8px; padding: .625rem .875rem; font-size: .9375rem; line-height: 1.5; }
+.mechanics .unsolved strong { display: block; }
+.mechanics .meta-line { margin-top: .625rem; }
+.q h4 { margin-bottom: .5rem; }
+.q-opportunities { background: var(--lime-soft); }
+.q-opportunities .cites a { background: var(--card); }
+.opps { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.opps > li { background: var(--panel); border-radius: 12px; padding: 1.25rem; }
+.opps h4 { margin-bottom: .375rem; }
 .opps > li > p { max-width: 68ch; }
-.opps dl { display: grid; gap: .75rem; margin-top: .75rem; }
-.opps dl > div { display: grid; grid-template-columns: 9rem minmax(0, 62ch); gap: 0 1.5rem; }
+.opps dl { display: grid; gap: .5rem; margin-top: .625rem; }
+.opps dl > div { display: grid; grid-template-columns: 8.5rem minmax(0, 62ch); gap: 0 1rem; }
 
 /* Positioning map */
-.map { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(14rem, 1fr); gap: 2rem 3rem; align-items: center; margin-bottom: 1.5rem; }
-.plot { position: relative; aspect-ratio: 1.15; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(var(--edge), var(--edge)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat, var(--card); }
-.ax { display: block; text-align: center; font-size: .875rem; color: var(--muted); padding-block: .4rem; }
-.ax-x { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); }
+.map { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(13rem, 1fr); gap: 1.5rem 2.5rem; align-items: center; margin-bottom: 1.25rem; }
+.plot { position: relative; aspect-ratio: 1.2; border-radius: 12px; background: linear-gradient(var(--edge), var(--edge)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat, var(--panel); }
 /* Arrows are separate flex items, so Arabic labels can't move them to the wrong side. */
+.ax { font-size: .875rem; color: var(--muted); padding-block: .4rem; }
 .ax-top, .ax-bottom { display: flex; justify-content: center; gap: .4rem; }
+.ax-x { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); }
 .ax-x span { display: inline-flex; gap: .4rem; }
 .ax-x span:first-child::before { content: "\2190"; }
 .ax-x span:last-child::after { content: "\2192"; }
 .ax-top::before { content: "\2191"; }
 .ax-bottom::before { content: "\2193"; }
-.dot { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--body); color: #fff; font-weight: 700; font-size: .875rem; border: 2px solid var(--body); }
-.plot .dot { position: absolute; transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--card); }
+.dot { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--muted); color: #fff; font-weight: 600; font-size: .875rem; border: 2px solid var(--muted); }
+.plot .dot { position: absolute; transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--panel); }
 .dot-today { background: var(--lime); color: var(--ink); border-color: var(--ink); }
 .dot-target { background: var(--card); color: var(--ink); border: 2px dashed var(--ink); border-radius: 8px; }
-.map-key { list-style: none; padding: 0; display: grid; gap: .875rem; }
-.map-key li { display: flex; gap: .875rem; align-items: center; line-height: 1.35; }
+.map-key { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.map-key li { display: flex; gap: .75rem; align-items: center; line-height: 1.35; }
 .map-key small { display: block; }
 
-/* Screens */
-.b-screens h4 { margin: 2rem 0 1rem; }
-.b-screens h4 small { display: block; margin-top: .25rem; }
-.screens { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; max-width: none !important; }
-.screens > li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.shot { display: block; position: relative; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--soft); cursor: zoom-in; font: inherit; }
+/* Competitor screens, one flow per product */
+.job { margin: 1.75rem 0 .75rem; }
+.job small { margin-inline-start: .375rem; }
+.flow { background: var(--panel); border-radius: 12px; padding: 1.25rem; }
+.flow + .flow { margin-top: .75rem; }
+.screens { list-style: none; padding: 0; margin-top: .875rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.screens > li { background: var(--card); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.shot { display: block; position: relative; width: 100%; padding: .625rem; border: 0; background: var(--panel-strong); cursor: zoom-in; font: inherit; border-radius: 0; }
 .shot:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 7px var(--lime); }
-.shot img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; object-position: top; }
-.shot-label { position: absolute; inset-block-end: .75rem; inset-inline-end: .75rem; background: var(--ink); color: #fff; border-radius: 6px; font-size: .875rem; padding: .25rem .75rem; }
-.noshot { padding: 1.5rem; background: var(--soft); border-bottom: 2px dashed var(--edge); font-size: .9375rem; }
+.shot img { display: block; width: 100%; height: 14rem; object-fit: contain; }
+.shot-label { display: block; margin-top: .5rem; text-align: end; font-size: .8125rem; font-weight: 600; color: var(--strong); text-decoration: underline; text-underline-offset: .2em; }
+/* A single screen gets the full width, with its notes beside it. */
+.screens > li:only-child { grid-column: 1 / -1; flex-flow: row wrap; }
+.screens > li:only-child > :is(.shot, .noshot) { flex: 1 1 18rem; width: auto; }
+.screens > li:only-child > .shot-body { flex: 1 1 16rem; align-self: center; }
+.screens > li:only-child img { height: 19rem; }
+.screens > li:only-child .noshot { margin: .5rem; }
+.noshot { padding: 1rem; margin: .5rem .5rem 0; border: 2px dashed var(--edge); border-radius: 8px; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
 .noshot strong { display: block; }
-.shot-body { padding: 1.25rem; font-size: .9375rem; line-height: 1.55; }
-.shot-body h5 { font-size: 1.0625rem; margin-bottom: .35rem; }
-.shot-body a { display: inline-block; padding-block: .25rem; }
-.lightbox { width: min(96vw, 90rem); max-width: none; max-height: 94vh; padding: 0; border: 0; border-radius: 12px; background: var(--ink); color: #fff; }
-.lightbox::backdrop { background: rgb(0 0 0 / .75); }
+.shot-body { display: flex; gap: .75rem; padding: .875rem 1rem 1rem; font-size: .9375rem; line-height: 1.5; }
+.shot-body p + p { margin-top: .125rem; }
+.shot-title { font-weight: 600; color: var(--strong); }
+.step-n { display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 6px; background: var(--panel-strong); color: var(--strong); font-size: .8125rem; font-weight: 600; }
+.lesson { margin-top: .875rem; font-size: 1rem; line-height: 1.55; }
+.flow-links { margin-top: .625rem; font-size: .9375rem; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.flow-links a { padding-block: .15rem; }
+.lightbox { width: min(96vw, 90rem); max-width: none; max-height: 94vh; padding: 0; border: 0; border-radius: 12px; background: var(--strong); color: #fff; }
+.lightbox::backdrop { background: rgb(0 0 0 / .7); }
 .lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; }
-.lb-bar button { min-height: 44px; padding: .5rem 1.25rem; border: 0; border-radius: 8px; background: var(--lime); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.lightbox :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.lb-bar button { min-height: 44px; padding: .5rem 1.25rem; border: 0; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.lightbox :focus-visible { outline-color: var(--lime); outline-offset: -3px; box-shadow: none; }
 .lb-view { overflow: auto; max-height: calc(94vh - 5rem); }
 .lb-view img { display: block; max-width: 100%; margin: auto; }
 
-.sources ol { padding-inline-start: 2rem; margin-top: 1.5rem; max-width: 72ch; }
-.sources li { padding-block: .35rem; }
-.sources a { display: inline-block; padding-block: .2rem; }
+.sources ol { padding-inline-start: 1.75rem; margin-top: 1rem; max-width: 72ch; font-size: .9375rem; }
+.sources li { padding-block: .3rem; }
+.sources a { display: inline-block; padding-block: .15rem; }
 .sources li:target { background: var(--lime); color: var(--ink); border-radius: 4px; }
 
-@media (max-width: 60rem) {
+/* Arabic letters join, so spacing between them breaks words. The script also needs taller lines and has no italics. */
+:lang(ar), :lang(ar) * { letter-spacing: 0 !important; }
+:lang(ar) body { line-height: 1.75; }
+:lang(ar) :is(.hero h1, h3, h4, h5) { line-height: 1.4; }
+:lang(ar) .point, :lang(ar) .headline { line-height: 1.55; }
+:lang(ar) em { font-style: normal; font-weight: 600; color: var(--strong); }
+
+@media (max-width: 62rem) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .toc { position: static; max-height: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem .5rem; }
+  .toc { position: static; max-height: none; }
   .toc ol { columns: 2 16rem; }
   .toc li { break-inside: avoid; }
 }
@@ -246,40 +298,48 @@ dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
   .bars li { grid-template-columns: minmax(0, 1fr) auto; }
   .bars .bar { grid-row: 2; grid-column: 1 / -1; }
   .map { grid-template-columns: minmax(0, 1fr); }
-  .opps dl > div { grid-template-columns: minmax(0, 1fr); }
-  .workflow > li { padding-inline-start: 3rem; padding-inline-end: 0; }
+  .workflow > li { padding-inline-start: 1.25rem; padding-top: 3.75rem; }
+  .workflow dl > div, .opps dl > div { grid-template-columns: minmax(0, 1fr); }
+  .facts { grid-template-columns: 1fr 1fr; }
+  .cover-marks { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (forced-colors: active) {
   .meter i, .bar i, .dot, .ev::before, .sc::before { forced-color-adjust: none; }
+  .hero, .toc, .summary, .evidence, .sec, .workflow > li, .flow, .q, .mechanics article, .opps > li, .more { border: 1px solid; }
   .toc a[aria-current] { outline: 2px solid; }
 }
 @media print {
-  @page { margin: 16mm; }
+  h1, h2, h3, h4, .point { break-inside: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  @page { margin: 14mm; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { background: #fff; font-size: 10.5pt; }
   .toc, .skip, .lightbox, .shot-label, .switch { display: none; }
-  .layout { display: block; padding-block: 1.5rem 0; }
-  .hero, .sec-n, .callout, .bar i, .meter i, .dot, .ev::before, .sc::before, .blind, .chip, .flag, .matrix .group th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .sec { margin-top: 2rem; }
-  h2, h3, h4 { break-after: avoid; }
-  tr, article, .q, .callout, .workflow > li, .screens > li { break-inside: avoid; }
+  .layout, main { display: block; padding-block: 0; }
+  .wrap { padding-inline: 0; }
+  .hero { padding: 1.5rem; gap: 2.5rem; }
+  .summary, .evidence, .sec { padding: 1rem 0; }
+  .sec { border-top: 1px solid var(--edge); border-radius: 0; }
+  h2, h3, h4, h5, .point { break-after: avoid; }
+  tr, article, .q, .callout, .workflow > li, .screens > li, .opps > li { break-inside: avoid; }
   .scroll { overflow: visible; }
-  th, td, .matrix td, .matrix tbody th[scope=row] { min-width: 0; padding: .4rem; }
+  th, td, .matrix td, .matrix tbody th[scope=row] { min-width: 0; padding: .35rem .5rem; }
   table { font-size: 8pt; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى الموجز</a>
-<header class="hero"><div class="wrap"><p class="switch"><a href="appointment-no-shows.html" lang="en" hreflang="en">English</a></p><h1>التغيّب عن المواعيد</h1><p class="sub">موجز تجريبي. الشركات والأرقام والمصادر هنا من وحي الخيال لتوضيح الشكل فقط، فلا تعتمد عليها في أي بحث.</p><dl class="facts"><div><dt>السوق</dt><dd>عيادات الأسنان المستقلة</dd></div><div><dt>المنتج</dt><dd>Brightbook</dd></div><div><dt>كُتب لـ</dt><dd>مصمم المنتج</dd></div><div><dt>التاريخ</dt><dd>ديسمبر 2026</dd></div></dl></div></header>
+<header class="wrap"><div class="hero"><div class="cover-top"><p>موجز دراسة المجال</p><p class="switch"><a href="appointment-no-shows.html" lang="en" hreflang="en">English</a></p></div><div class="cover-main"><div><h1>التغيّب عن المواعيد</h1><p class="sub">موجز تجريبي. الشركات والأرقام والمصادر هنا من وحي الخيال لتوضيح الشكل فقط، فلا تعتمد عليها في أي بحث.</p></div><div class="cover-marks" aria-hidden="true"><i></i><i></i><i></i></div></div><dl class="facts"><div><dt>السوق</dt><dd>عيادات الأسنان المستقلة</dd></div><div><dt>المنتج</dt><dd>Brightbook</dd></div><div><dt>كُتب لـ</dt><dd>مصمم المنتج</dd></div><div><dt>التاريخ</dt><dd>ديسمبر 2026</dd></div></dl></div></header>
 <div class="wrap layout">
 <nav class="toc" aria-label="المحتويات"><p>المحتويات</p><ol><li><a href="#overview"><span aria-hidden="true">1</span>نظرة عامة على المجال</a></li><li><a href="#users"><span aria-hidden="true">2</span>المستخدمون وطريقة تفكيرهم</a></li><li><a href="#current"><span aria-hidden="true">3</span>كيف يُنجز العمل اليوم</a></li><li><a href="#workflow"><span aria-hidden="true">4</span>خريطة سير العمل</a></li><li><a href="#competitors"><span aria-hidden="true">5</span>تحليل المنافسين</a></li><li><a href="#business"><span aria-hidden="true">6</span>نموذج العمل والمؤشرات</a></li><li><a href="#market"><span aria-hidden="true">7</span>حجم السوق والقيود</a></li><li><a href="#swot"><span aria-hidden="true">8</span>تحليل SWOT والفرص</a></li><li><a href="#next"><span aria-hidden="true">9</span>ما ينقصنا والخطوات التالية</a></li><li><a href="#sources"><span aria-hidden="true"></span>المصادر</a></li></ol></nav>
-<main id="main" tabindex="-1"><section class="summary" id="summary" aria-labelledby="h-summary"><h2 id="h-summary">الخلاصة</h2><p class="headline">العيادات ترسل التذكيرات فعلًا. ما ينقصها طريقة لملء الموعد إذا ألغاه صاحبه.</p><p class="headline-marks"> <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a> <a href="#source-3" aria-label="المصدر 3">3</a></span></p><ul><li>يقضي موظف الاستقبال أول ساعة من يومه في الاتصال بالمرضى واحدًا واحدًا، ثم يعتمد على قائمة ورقية لملء الفراغات المفاجئة.</li><li>منتجات العيادات الثلاثة التي راجعناها ترسل التذكيرات، ولا يعرض أي منها الموعد الشاغر على المنتظرين دون عمل يدوي.</li><li>ملء الموعد أهم لصاحب العيادة من التذكير به، فالكرسي الفارغ يكلفه وقت الموظفين.</li><li>أكبر سؤال بلا إجابة: هل يقبل المرضى موعدًا يُعرض عليهم قبله بوقت قصير؟ اختبر ذلك قبل تصميم الشاشة.</li></ul></section><section class="evidence" aria-labelledby="h-ev"><h2 id="h-ev">ما مدى موثوقية هذا الموجز؟</h2><p>لكل معلومة رئيسية علامة توضح ما يمكنك الاعتماد عليه وما يحتاج إلى تحقق.</p><div class="meter" aria-hidden="true"><i class="seg-sourced" style="flex-grow:9"></i><i class="seg-inferred" style="flex-grow:8"></i><i class="seg-unverified" style="flex-grow:4"></i></div><ul><li><span class="ev ev-sourced">موثّق</span> <b>9</b><small>يستند إلى مصدر مذكور.</small></li><li><span class="ev ev-inferred">مستنتج</span> <b>8</b><small>استنتاج من الأدلة، ولم يذكره مصدر صراحةً.</small></li><li><span class="ev ev-unverified">يحتاج إلى تحقق</span> <b>4</b><small>محتمل، لكن لم يؤكده أحد بعد.</small></li></ul></section><section class="sec" id="overview" aria-labelledby="h-overview"><h2 id="h-overview"><span class="sec-n" aria-hidden="true">1</span>نظرة عامة على المجال</h2><div class="block b-text"><p>التغيّب هو موعد محجوز لم يحضره المريض، ولم يلغه في وقت يسمح بالاستفادة منه. والتعامل معه ثلاث مهام: منعه، ومعرفته مبكرًا، وملء الفراغ الذي يتركه.</p><p>معظم المنتجات تتعامل مع المهمة الأولى كأنها المجال كله، بينما المهمة الثالثة هي أكثر ما يشغل العيادات. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div><div class="block b-steps"><h3>يوم معتاد في مكتب الاستقبال</h3><ol class="steps"><li>8:15. يطبع موظف الاستقبال قائمة اليوم، ويضع علامة أمام من لم يؤكد حضوره.</li><li>8:30. يتصل بكل من لم يؤكد، بين استقبال مريض وآخر. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></li><li>10:40. يلغي مريض موعد 11:30، فيفتح الموظف دفترًا ورقيًا فيه أسماء من يريدون موعدًا أقرب.</li><li>10:45. يتصل بالأسماء بالترتيب حتى يوافق أحدهم أو يفوت الموعد.</li></ol></div><div class="block b-table"><div class="scroll" role="region" aria-label="الفرق بين الحل الضعيف والممتاز" tabindex="0"><table><caption>الفرق بين الحل الضعيف والممتاز</caption><thead><tr><th scope="col">المهمة</th><th scope="col">ضعيف</th><th scope="col">ممتاز</th></tr></thead><tbody><tr><th scope="row">التذكير</th><td>رسالة واحدة للجميع</td><td>وقت وقناة يناسبان المريض، ورده يحدّث التقويم</td></tr><tr><th scope="row">المعرفة المبكرة</th><td>على المريض أن يتصل ليلغي</td><td>الإلغاء بضغطة واحدة، فتعرف العيادة أبكر</td></tr><tr><th scope="row">ملء الفراغ</th><td>دفتر ومكالمات</td><td>يُعرض الموعد بالترتيب على من يناسبهم</td></tr></tbody></table></div></div><div class="block b-list"><h3>افتراضات خاطئة شائعة</h3><ul><li><strong>«المرضى ينسون.»</strong> بعضهم ينسى فعلًا. لكن بعضهم خائف أو لا يستطيع الدفع، والتذكير لا يحل هذا ولا ذاك.</li><li><strong>«كلما زادت التذكيرات كان أفضل.»</strong> بعد حد معين يكتم المريض رسائل العيادة.</li><li><strong>«تسهيل الإلغاء يزيد الفراغات.»</strong> الإلغاء المبكر يمكن تعويضه، أما التغيّب الصامت فلا.</li></ul></div></section><section class="sec" id="users" aria-labelledby="h-users"><h2 id="h-users"><span class="sec-n" aria-hidden="true">2</span>المستخدمون وطريقة تفكيرهم</h2><div class="block b-table"><div class="scroll" role="region" aria-label="شرائح المستخدمين" tabindex="0"><table><caption>شرائح المستخدمين</caption><thead><tr><th scope="col">الشريحة</th><th scope="col">الوصف</th><th scope="col">أهم احتياج</th><th scope="col">أكبر صعوبة</th></tr></thead><tbody><tr><th scope="row">موظف استقبال وحيد</th><td>شخص واحد في المكتب مع طبيب أو طبيبين</td><td>ملء الفراغات دون مغادرة المكتب</td><td>يقطع وصول المرضى مكالماته</td></tr><tr><th scope="row">فريق استقبال</th><td>3 أشخاص أو أكثر بتقويم مشترك</td><td>معرفة من اتصل بمن</td><td>يتصل اثنان بالمريض نفسه</td></tr><tr><th scope="row">طبيب يملك العيادة</th><td>يعالج المرضى ويدير العمل</td><td>يوم مكتمل بلا مفاجآت</td><td>لا يعرف بالفراغ إلا لحظة حدوثه</td></tr></tbody></table></div></div><div class="block b-text"><h3>كيف يتحدثون عن الأمر</h3><p>يقول موظفو الاستقبال <em>فراغ</em>، ولا يقولون «نسبة التغيّب». والمريض <strong>المؤكد</strong> عندهم هو من تحدث إلى شخص، أما وصول الرسالة فلا يُحسب تأكيدًا. لذلك ستفقد شارة «مؤكد» الخضراء ثقتهم إن اعتمدت على وصول الرسالة وحده. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div><div class="block b-list"><h3>مواضع الألم</h3><ul><li>في 10:40 يرى الموظف فراغًا في 11:30 ودفترًا فيه 30 اسمًا، ولا يعرف من يستطيع الوصول خلال 50 دقيقة.</li><li>بعد المكالمة يكتب على الورق «تركت رسالة صوتية»، فتبدأ المناوبة التالية من الصفر.</li></ul></div></section><section class="sec" id="current" aria-labelledby="h-current"><h2 id="h-current"><span class="sec-n" aria-hidden="true">3</span>كيف يُنجز العمل اليوم</h2><div class="block b-text"><h3>المهمة الحقيقية</h3><p>«إبقاء الكرسي مشغولًا اليوم دون إزعاج أحد.» التذكيرات مجرد وسيلة من وسائل ذلك.</p></div><div class="block b-callout"><div class="callout insight"><p class="tone">ملاحظة مهمة</p><h3>الحل البديل دفتر ورقي</h3><p>يحتفظ موظفو الاستقبال بقائمة مكتوبة بخط اليد لمن يريدون موعدًا أقرب، لأن التقويم لا يحفظ ملاحظة «يقبل موعدًا أقرب» بجانب الحجز. ويتصلون بها من أولها إلى آخرها، فتصل كل العروض إلى الأشخاص أنفسهم. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div></div><div class="block b-list"><h3>أين يتعثر العمل</h3><ul><li>الدفتر موجود في المكتب، ولا يستطيع أحد غير الموظف استخدامه.</li><li>لا يذكر الدفتر مدة العلاج، فيُعرض فراغ مدته 20 دقيقة على مريض يحتاج إلى 60 دقيقة.</li><li>إذا ازدحم المكتب، يبقى الموعد فارغًا. <span class="ev ev-unverified">يحتاج إلى تحقق</span></li></ul></div></section><section class="sec" id="workflow" aria-labelledby="h-workflow"><h2 id="h-workflow"><span class="sec-n" aria-hidden="true">4</span>خريطة سير العمل</h2><div class="block b-workflow"><ol class="workflow"><li><p class="who">موظف الاستقبال </p><p class="action">يحجز الموعد ويطلب رقم الهاتف.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يحفظ الحجز.</dd></div><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>يكتب في الدفتر «يريد موعدًا أقرب».</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>رغبة المريض في موعد أقرب محفوظة خارج النظام.</dd></div></dl></li><li><p class="who">المريض </p><p class="action">يتلقى تذكيرًا قبل الموعد بيومين.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يرسل رسالة نصية واحدة.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>لا يمكن الرد عليها.</dd></div></dl></li><li class="is-critical"><p class="who">المريض <span class="flag">لحظة حاسمة</span></p><p class="action">يدرك أنه لن يستطيع الحضور، ويقرر هل يخبر العيادة. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p><dl><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>عليه أن يتصل في ساعات العمل.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>الاتصال محرج، فيفضّل بعضهم الصمت.</dd></div></dl></li><li class="is-critical"><p class="who">موظف الاستقبال <span class="flag">لحظة حاسمة</span></p><p class="action">يرى الفراغ ويبحث عمن يملؤه.</p><dl><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>يتصل بأسماء الدفتر بالترتيب.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>البحث عن شخص مناسب يستغرق وقتًا أطول من الفراغ نفسه.</dd></div></dl></li><li><p class="who">الطبيب المالك </p><p class="action">يراجع الأسبوع ويسأل لماذا كان الخميس هادئًا.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يعرض الزيارات المكتملة.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>لا يُظهر التقرير الفراغات ولا أسبابها.</dd></div></dl></li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> لا أحد يعرف لماذا لم يحضر المريض، فلا تستطيع العيادة التمييز بين الخوف والتكلفة والنسيان.</p></div></section><section class="sec" id="competitors" aria-labelledby="h-competitors"><h2 id="h-competitors"><span class="sec-n" aria-hidden="true">5</span>تحليل المنافسين</h2><div class="block b-mechanics"><h3>كيف تعمل المنتجات الأخرى</h3><div class="mechanics"><article><h4>Slotwise <span class="chip">مباشر</span></h4><p class="lede">يبدأ من قائمة الانتظار</p><ol class="steps"><li>يضيف موظف الاستقبال المريض إلى قائمة الانتظار مع مدة العلاج.</li><li>إذا أُلغي موعد، يعرض النظام المرضى الذين يناسبهم الفراغ.</li><li>يختار الموظف واحدًا ويرسل العرض يدويًا.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> عرض واحد في كل مرة. وإذا لم يرد أحد، فعلى الموظف أن ينتبه ويحاول مجددًا.</p><p class="meta-line"> <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a></span></p></article><article><h4>Dentaflow <span class="chip">مباشر</span></h4><p class="lede">يبدأ من التذكيرات</p><ol class="steps"><li>يضبط المدير حتى ثلاثة تذكيرات.</li><li>يرد المريض بنعم أو لا.</li><li>يغيّر النظام لون الموعد في التقويم.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> الرد بـ«لا» يحوّل الموعد إلى الأحمر، ولا شيء يساعد على ملئه.</p><p class="meta-line"> <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-4" aria-label="المصدر 4">4</a></span></p></article><article><h4>Clinic One <span class="chip">مباشر</span></h4><p class="lede">نظام متكامل</p><ol class="steps"><li>يفتح موظف الاستقبال عرض اليوم ويحدد المواعيد غير المؤكدة.</li><li>يرسل إليها كلها رسالة واحدة.</li><li>يحدّث كل موعد يدويًا بعد الرد.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> تصل الردود إلى صندوق وارد منفصل.</p><p class="meta-line"> <span class="ev ev-unverified">يحتاج إلى تحقق</span></p></article><article><h4>TableTurn <span class="chip">غير مباشر</span></h4><p class="lede">حجز مطاعم بالنمط نفسه</p><ol class="steps"><li>ينضم الضيف إلى قائمة انتظار لفترة محددة.</li><li>إذا شغرت طاولة، تصل رسالة إلى كل من تناسبه.</li><li>يحصل عليها أول من يوافق، ويعرف الباقون أنها حُجزت.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> الأولوية للأسرع ردًا، وقد يبدو ذلك غير عادل في الرعاية الصحية.</p><p class="meta-line"> <span class="ev ev-unverified">يحتاج إلى تحقق</span></p></article></div></div><div class="block b-scorecard"><h3>النتيجة الموزونة</h3><ol class="bars"><li><span class="bar-name">Slotwise</span><span class="bar" aria-hidden="true"><i class="high" style="width:73%"></i><i class="low" style="width:59%"></i></span><span class="bar-value"><b>59%</b> <span class="upto">حتى 73%</span></span></li><li><span class="bar-name">Dentaflow</span><span class="bar" aria-hidden="true"><i class="high" style="width:43%"></i><i class="low" style="width:43%"></i></span><span class="bar-value"><b>43%</b></span></li><li><span class="bar-name">Clinic One</span><span class="bar" aria-hidden="true"><i class="high" style="width:55%"></i><i class="low" style="width:27%"></i></span><span class="bar-value"><b>27%</b> <span class="upto">حتى 55%</span></span></li><li class=own><span class="bar-name">Brightbook <span class="chip chip-own">منتجك</span></span><span class="bar" aria-hidden="true"><i class="high" style="width:18%"></i><i class="low" style="width:18%"></i></span><span class="bar-value"><b>18%</b></span></li></ol><p class="note">وزن الميزة الأساسية 3، والمهمة 2، والمتقدمة 1. الميزة الجزئية تنال نصف وزنها. يوضح الجزء المخطط إلى أي حد قد ترتفع النتيجة لو ثبت وجود كل الميزات غير المؤكدة.</p><div class="scroll" role="region" aria-label="مقارنة الميزات" tabindex="0"><table class="matrix"><caption>مقارنة الميزات</caption><thead><tr><th scope="col">الميزة</th><th scope="col">الوزن</th><th scope="col">Brightbook</th><th scope="col">Slotwise</th><th scope="col">Dentaflow</th><th scope="col">Clinic One</th></tr></thead><tbody><tr class="group"><th scope="rowgroup" colspan="6">التذكير</th></tr><tr><th scope="row">تذكيرات تلقائية</th><td>أساسية (3)</td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr><tr><th scope="row">الرد يحدّث التقويم</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr><tr><th scope="row">قناة تواصل لكل مريض</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">المعرفة المبكرة</th></tr><tr><th scope="row">إلغاء الموعد أو نقله بضغطة</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td></tr><tr><th scope="row">سجل مكالمات مشترك</th><td>مهمة (2)</td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td></tr><tr><th scope="row">عربون عند الحجز</th><td>متقدمة (1)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">ملء الفراغ</th></tr><tr><th scope="row">قائمة انتظار داخل التقويم</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td></tr><tr><th scope="row">المطابقة حسب مدة العلاج</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr><tr><th scope="row">إرسال العروض تلقائيًا</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">التعلّم</th></tr><tr><th scope="row">تقرير بالفراغات وأسبابها</th><td>متقدمة (1)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr></tbody><tfoot><tr><th scope="row" colspan="2">النتيجة المؤكدة</th><td><strong>18%</strong></td><td><strong>59%</strong></td><td><strong>43%</strong></td><td><strong>27%</strong></td></tr></tfoot></table></div></div><div class="block b-map"><h3>خريطة التموضع</h3><div class="map"><div class="plot-wrap" aria-hidden="true" dir="ltr"><span class="ax ax-top">يملأ الفراغات</span><div class="plot"><span class="dot dot-today" style="left:30%;bottom:14%">1</span><span class="dot dot-other" style="left:36%;bottom:78%">2</span><span class="dot dot-other" style="left:76%;bottom:20%">3</span><span class="dot dot-other" style="left:16%;bottom:34%">4</span><span class="dot dot-target" style="left:72%;bottom:82%">5</span></div><span class="ax ax-bottom">يذكّر فقط</span><span class="ax ax-x"><span>يدوي</span><span>تلقائي</span></span></div><ul class="map-key"><li><span class="dot dot-today" aria-hidden="true">1</span><span><strong>Brightbook</strong> <span class="chip chip-own">اليوم</span><small>يدوي، يذكّر فقط</small></span></li><li><span class="dot dot-other" aria-hidden="true">2</span><span><strong>Slotwise</strong><small>يدوي، يملأ الفراغات</small></span></li><li><span class="dot dot-other" aria-hidden="true">3</span><span><strong>Dentaflow</strong><small>تلقائي، يذكّر فقط</small></span></li><li><span class="dot dot-other" aria-hidden="true">4</span><span><strong>Clinic One</strong><small>يدوي، يذكّر فقط</small></span></li><li><span class="dot dot-target" aria-hidden="true">5</span><span><strong>Brightbook V1</strong> <span class="chip chip-own">الهدف</span><small>تلقائي، يملأ الفراغات</small></span></li></ul></div><p>يدل الدفتر على أن العيادات تريد ملء الفراغات. أما قبول المرضى للعروض التلقائية فلم يثبت بعد. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div><div class="block b-roadmap"><h3>ما يلزم للوصول إلى الهدف</h3><div class="swot"><section class="q"><h4>الإصدار الأول: بلوغ الهدف</h4><ul><li>قائمة انتظار داخل التقويم تشمل مدة العلاج</li><li>عروض تُرسل بالترتيب ولكل منها مهلة</li><li>رد يحدّث الحجز</li></ul></section><section class="q"><h4>الإصدار الثاني: الحفاظ عليه</h4><ul><li>القناة المفضلة لكل مريض</li><li>عرض أسبوعي للفراغات وأسبابها</li></ul></section></div></div><div class="block b-screens"><h3>الشاشات</h3><p class="note">صور الشاشات ملك لأصحابها. للاستخدام الداخلي فقط، ولا يجوز نشرها.</p><h4>الإعداد <small>إنجاز العمل لأول مرة</small></h4><ul class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><h5>إضافة مريض إلى قائمة الانتظار</h5><p class="meta-line">Slotwise <span class="chip">مباشر</span></p><p>تُطلب مدة العلاج عند الانضمام إلى القائمة.</p><p><strong>ما نستفيده:</strong> علينا تعبئتها من بيانات الحجز.</p><p><a href="https://example.com/slotwise/waiting-lists">المصدر: Slotwise</a></p></div></li></ul><h4>المتابعة <small>الحفاظ على صحته بعد ذلك</small></h4><ul class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><h5>التعامل مع موعد ملغى</h5><p class="meta-line">Dentaflow <span class="chip">مباشر</span></p><p>يتحول الموعد إلى الأحمر ويبقى في التقويم.</p><p><strong>ما نستفيده:</strong> لا تعرض مشكلة دون الخطوة التالية.</p></div></li></ul></div><div class="block b-text"><h3>ماذا يعني هذا كله</h3><p>التذكيرات التلقائية هي الحد الأدنى. ومن بين منتجات العيادات الثلاثة التي راجعناها، لا يرسل أي منها عرضًا بالموعد الشاغر من تلقاء نفسه. النجاح أن يرى موظف الاستقبال فراغًا، ثم يجده ممتلئًا بعد دقائق دون أن يجري مكالمة. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a> <a href="#source-4" aria-label="المصدر 4">4</a></span></p></div></section><section class="sec" id="business" aria-labelledby="h-business"><h2 id="h-business"><span class="sec-n" aria-hidden="true">6</span>نموذج العمل والمؤشرات</h2><p class="blind"><strong>نقطة عمياء شائعة.</strong> كثيرًا ما يتجاوز المصممون هذا القسم.</p><div class="block b-callout"><div class="callout insight"><p class="tone">ملاحظة مهمة</p><h3>الكرسي الفارغ يكلف مثل المشغول تقريبًا</h3><p>الرواتب والإيجار والمعدات مدفوعة في الحالتين. لذلك يكاد دخل الموعد المعوّض يكون ربحًا صافيًا، وهذا أسهل بيعًا من تذكير أفضل. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div></div><div class="block b-table"><div class="scroll" role="region" aria-label="قرارات التصميم والمؤشر الذي تؤثر فيه" tabindex="0"><table><caption>قرارات التصميم والمؤشر الذي تؤثر فيه</caption><thead><tr><th scope="col">القرار</th><th scope="col">المؤشر</th><th scope="col">الأثر المتوقع</th></tr></thead><tbody><tr><th scope="row">الإلغاء بضغطة واحدة</th><td>عدد الساعات بين الإلغاء والموعد</td><td>يرتفع. وقد يرتفع عدد الإلغاءات أيضًا، فراقب الاثنين.</td></tr><tr><th scope="row">عرض المواعيد تلقائيًا</th><td>نسبة المواعيد الشاغرة التي مُلئت</td><td>ترتفع</td></tr><tr><th scope="row">طلب عربون</th><td>الحجوزات المكتملة</td><td>قد تنخفض. اختبر ذلك مع المرضى الجدد فقط.</td></tr></tbody></table></div></div><div class="block b-list"><h3>كيف نعرف أن الحل نجح</h3><ul><li><strong>مؤشر النجاح:</strong> نسبة المواعيد الشاغرة التي مُلئت في اليوم نفسه.</li><li><strong>ما يجب ألا يسوء:</strong> نسبة المرضى الذين يوقفون الرسائل.</li></ul></div></section><section class="sec" id="market" aria-labelledby="h-market"><h2 id="h-market"><span class="sec-n" aria-hidden="true">7</span>حجم السوق والقيود</h2><div class="block b-stats"><ul class="stats"><li><strong class="num">4,200</strong><span>عيادة مستقلة في السوق <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-2" aria-label="المصدر 2">2</a></span></span></li><li><strong class="num">61%</strong><span>تستخدم برنامجًا للحجز <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-2" aria-label="المصدر 2">2</a></span></span></li><li><strong class="num">9 من 12</strong><span>عيادة زرناها تحتفظ بقائمة انتظار ورقية <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></span></li></ul></div><div class="block b-callout"><div class="callout warning"><p class="tone">انتبه</p><h3>قد تكشف الرسائل معلومات صحية</h3><p>ذكر نوع العلاج في رسالة نصية قد يُظهر معلومات صحية خاصة على شاشة مقفلة. لذلك يجب أن يقتصر العرض على الوقت واسم العيادة. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-5" aria-label="المصدر 5">5</a></span></p></div></div><div class="block b-callout"><div class="callout gap"><p class="tone">معلومة ناقصة</p><h3>لا توجد نسبة تغيّب موثوقة لهذه الشريحة</h3><p>الأرقام التي وجدناها من شركات تبيع الحلول، ولم توضح طريقة حسابها. اطلب من 10 عملاء بيانات التقويم لثلاثة أشهر.</p></div></div></section><section class="sec" id="swot" aria-labelledby="h-swot"><h2 id="h-swot"><span class="sec-n" aria-hidden="true">8</span>تحليل SWOT والفرص</h2><div class="block b-swot"><div class="swot"><section class="q q-strengths"><h4>نقاط القوة</h4><ul><li>التقويم مفتوح أمام موظف الاستقبال طوال اليوم.</li><li>مدة العلاج محفوظة مع كل حجز.</li></ul></section><section class="q q-weaknesses"><h4>نقاط الضعف</h4><ul><li>لا يستطيع المرضى الرد على تذكيراتنا.</li><li>ليس لدينا بيانات عن قوائم الانتظار.</li></ul></section><section class="q q-opportunities"><h4>الفرص</h4><ul><li>علينا عرض المواعيد الشاغرة تلقائيًا، لأن أيًا من منتجات العيادات الثلاثة التي راجعناها لا يفعل ذلك. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a> <a href="#source-4" aria-label="المصدر 4">4</a></span></li><li>علينا تحويل الدفتر الورقي إلى قائمة رقمية أولًا، لأن العيادات تعرف فكرته.</li></ul></section><section class="q q-threats"><h4>التهديدات</h4><ul><li>يفصل Slotwise عن العروض التلقائية خطوة واحدة، لذلك علينا إطلاق نسخة محدودة مبكرًا.</li><li>قد تحدّ قواعد الموافقة الأكثر صرامة من الرسائل، لذلك علينا تسجيل الموافقة من اليوم الأول.</li></ul></section></div></div><div class="block b-opportunities"><h3>على ماذا نراهن</h3><ol class="opps"><li><h4>عرض المواعيد الشاغرة بالترتيب وبمهلة محددة <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a> <a href="#source-3" aria-label="المصدر 3">3</a></span></h4><dl><div><dt>لماذا الآن</dt><dd>قوائم الانتظار موجودة على الورق، ولم نجد منتجًا للعيادات يديرها تلقائيًا.</dd></div><div><dt>ما يتيحه</dt><dd>تمتلئ الفراغات بينما يواصل موظف الاستقبال عمله.</dd></div></dl></li><li><h4>إتاحة الإلغاء بضغطة واحدة <span class="ev ev-unverified">يحتاج إلى تحقق</span></h4><dl><div><dt>لماذا الآن</dt><dd>من يحرجه الاتصال لا يخبر العيادة بشيء.</dd></div><div><dt>ما يتيحه</dt><dd>تعرف العيادة أبكر، فيبقى وقت لملء الموعد.</dd></div></dl></li></ol></div></section><section class="sec" id="next" aria-labelledby="h-next"><h2 id="h-next"><span class="sec-n" aria-hidden="true">9</span>ما ينقصنا والخطوات التالية</h2><div class="block b-table"><div class="scroll" role="region" aria-label="ما لا نعرفه بعد" tabindex="0"><table><caption>ما لا نعرفه بعد</caption><thead><tr><th scope="col">السؤال</th><th scope="col">من يستطيع الإجابة</th></tr></thead><tbody><tr><th scope="row">هل يقبل المرضى موعدًا قبله بساعتين؟</th><td>مرضى على قائمة انتظار اليوم</td></tr><tr><th scope="row">كم مرة يترك موظف الاستقبال الموعد فارغًا؟</th><td>الملاحظة في عيادتين</td></tr><tr><th scope="row">هل في Clinic One قائمة انتظار؟</th><td>اثنان من مستخدمي Clinic One</td></tr></tbody></table></div></div><div class="block b-activities"><h3>ابدأ بهذا</h3><ol class="opps"><li><h4>اجلس في مكتبي استقبال، صباحًا كاملًا في كل منهما</h4><p>لترى كيف تُملأ الفراغات فعلًا، وكم مرة لا تُملأ.</p><dl><div><dt>متى</dt><dd>هذا الأسبوع، قبل تصميم أي شاشة</dd></div><div><dt>كيف</dt><dd><ul><li>احضر قبل فتح العيادة في أكثر الأيام ازدحامًا.</li><li>اتفق مع العيادة على ما يمكنك تدوينه عن المرضى.</li><li>دوّن كل فراغ، وما جُرّب لملئه، وكم استغرق ذلك.</li></ul></dd></div><div><dt>ما تخرج به</dt><dd>عدد حقيقي للفراغات والمحاولات والمواعيد التي مُلئت.</dd></div></dl></li><li><h4>قدّم العرض يدويًا</h4><p>لتختبر أخطر افتراض قبل بناء أي شيء.</p><dl><div><dt>متى</dt><dd>بعد الزيارتين مباشرة</dd></div><div><dt>كيف</dt><dd><ul><li>اطلب من عيادة واحدة إرسال عروض نصية إلى أسماء دفترها لمدة أسبوعين.</li><li>سجّل من يقبل، وبعد كم من الوقت.</li></ul></dd></div><div><dt>ما تخرج به</dt><dd>دليل على نجاح العروض القريبة أو فشلها.</dd></div></dl></li></ol></div><div class="block b-list"><h3>أسئلة لموظف الاستقبال</h3><ul><li>«احكِ لي عن آخر موعد أُلغي، من البداية.»</li><li>«أرني كيف تتابع من يريدون موعدًا أقرب.»</li><li>«ماذا جربت لتسهيل ذلك؟ وماذا حدث؟»</li></ul></div><div class="block b-list"><h3>هل أنت مستعد للتصميم؟</h3><ul><li>اليوم، يتصل موظف الاستقبال بأسماء دفتر ورقي عدة مرات في الأسبوع، لأن التقويم بلا قائمة انتظار.</li><li>يكلفه ذلك <strong>[الوقت لكل فراغ: لم يُقَس بعد]</strong>.</li><li>يسميه <em>فراغًا</em>. وينتهي العمل عنده حين يكون الكرسي مشغولًا.</li><li>أقل ما نثق به أن يقبل المرضى موعدًا قريبًا. سنختبر ذلك بتقديم العروض يدويًا.</li></ul></div></section><section class="sec sources" id="sources" aria-labelledby="h-sources"><h2 id="h-sources">المصادر</h2><ol><li id="source-1" tabindex="-1">دراسة يوميات مكتب الاستقبال في 12 عيادة. جمعية طب الأسنان (خيالية)، 2026</li><li id="source-2" tabindex="-1">إحصاء العيادات. مكتب الإحصاءات الصحية (خيالي)، 2025</li><li id="source-3" tabindex="-1"><a href="https://example.com/slotwise/waiting-lists">مركز مساعدة Slotwise: قوائم الانتظار</a>. Slotwise (خيالية)، 2026. تاريخ الاطلاع: 1 ديسمبر 2026</li><li id="source-4" tabindex="-1"><a href="https://example.com/dentaflow/reminders">مركز مساعدة Dentaflow: التذكيرات</a>. Dentaflow (خيالية)، 2026. تاريخ الاطلاع: 1 ديسمبر 2026</li><li id="source-5" tabindex="-1"><a href="https://example.com/guidance">إرشادات الرسائل الصحية إلى المرضى</a>. هيئة حماية البيانات (خيالية)، 2024. تاريخ الاطلاع: 2 ديسمبر 2026</li></ol></section></main>
+<main id="main" tabindex="-1"><section class="summary" id="summary" aria-labelledby="h-summary"><h2 id="h-summary">الخلاصة</h2><p class="headline">العيادات ترسل التذكيرات فعلًا. ما ينقصها طريقة لملء الموعد إذا ألغاه صاحبه.</p><p class="headline-marks"> <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a> <a href="#source-3" aria-label="المصدر 3">3</a></span></p><ul><li>يقضي موظف الاستقبال أول ساعة من يومه في الاتصال بالمرضى واحدًا واحدًا، ثم يعتمد على قائمة ورقية لملء الفراغات المفاجئة.</li><li>منتجات العيادات الثلاثة التي راجعناها ترسل التذكيرات، ولا يعرض أي منها الموعد الشاغر على المنتظرين دون عمل يدوي.</li><li>ملء الموعد أهم لصاحب العيادة من التذكير به، فالكرسي الفارغ يكلفه وقت الموظفين.</li><li>أكبر سؤال بلا إجابة: هل يقبل المرضى موعدًا يُعرض عليهم قبله بوقت قصير؟ اختبر ذلك قبل تصميم الشاشة.</li></ul></section><section class="evidence" aria-labelledby="h-ev"><h2 id="h-ev">ما مدى موثوقية هذا الموجز؟</h2><p>لكل معلومة رئيسية علامة توضح ما يمكنك الاعتماد عليه وما يحتاج إلى تحقق.</p><div class="meter" aria-hidden="true"><i class="seg-sourced" style="flex-grow:9"></i><i class="seg-inferred" style="flex-grow:8"></i><i class="seg-unverified" style="flex-grow:4"></i></div><ul><li><span class="ev ev-sourced">موثّق</span> <b>9</b><small>يستند إلى مصدر مذكور.</small></li><li><span class="ev ev-inferred">مستنتج</span> <b>8</b><small>استنتاج من الأدلة، ولم يذكره مصدر صراحةً.</small></li><li><span class="ev ev-unverified">يحتاج إلى تحقق</span> <b>4</b><small>محتمل، لكن لم يؤكده أحد بعد.</small></li></ul></section><section class="sec" id="overview" aria-labelledby="h-overview"><h2 id="h-overview"><span class="sec-n" aria-hidden="true">1</span>نظرة عامة على المجال</h2><p class="point">تذكير المرضى هو الجزء السهل. أكبر خسارة للعيادة في الموعد الذي يبقى فارغًا بعدهم.</p><div class="block b-text"><p>التغيّب هو موعد محجوز لم يحضره المريض، ولم يلغه في وقت يسمح بالاستفادة منه. والتعامل معه ثلاث مهام: منعه، ومعرفته مبكرًا، وملء الفراغ الذي يتركه.</p><p>معظم المنتجات تتعامل مع المهمة الأولى كأنها المجال كله، بينما المهمة الثالثة هي أكثر ما يشغل العيادات. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div><details class="more"><summary>مزيد من التفاصيل: يوم معتاد في مكتب الاستقبال</summary><div class="block b-steps"><h3>يوم معتاد في مكتب الاستقبال</h3><ol class="steps"><li>8:15. يطبع موظف الاستقبال قائمة اليوم، ويضع علامة أمام من لم يؤكد حضوره.</li><li>8:30. يتصل بكل من لم يؤكد، بين استقبال مريض وآخر. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></li><li>10:40. يلغي مريض موعد 11:30، فيفتح الموظف دفترًا ورقيًا فيه أسماء من يريدون موعدًا أقرب.</li><li>10:45. يتصل بالأسماء بالترتيب حتى يوافق أحدهم أو يفوت الموعد.</li></ol></div></details><div class="block b-table"><div class="scroll" role="region" aria-label="الفرق بين الحل الضعيف والممتاز" tabindex="0"><table><caption>الفرق بين الحل الضعيف والممتاز</caption><thead><tr><th scope="col">المهمة</th><th scope="col">ضعيف</th><th scope="col">ممتاز</th></tr></thead><tbody><tr><th scope="row">التذكير</th><td>رسالة واحدة للجميع</td><td>وقت وقناة يناسبان المريض، ورده يحدّث التقويم</td></tr><tr><th scope="row">المعرفة المبكرة</th><td>على المريض أن يتصل ليلغي</td><td>الإلغاء بضغطة واحدة، فتعرف العيادة أبكر</td></tr><tr><th scope="row">ملء الفراغ</th><td>دفتر ومكالمات</td><td>يُعرض الموعد بالترتيب على من يناسبهم</td></tr></tbody></table></div></div><div class="block b-list"><h3>افتراضات خاطئة شائعة</h3><ul><li><strong>«المرضى ينسون.»</strong> بعضهم ينسى فعلًا. لكن بعضهم خائف أو لا يستطيع الدفع، والتذكير لا يحل هذا ولا ذاك.</li><li><strong>«كلما زادت التذكيرات كان أفضل.»</strong> بعد حد معين يكتم المريض رسائل العيادة.</li><li><strong>«تسهيل الإلغاء يزيد الفراغات.»</strong> الإلغاء المبكر يمكن تعويضه، أما التغيّب الصامت فلا.</li></ul></div></section><section class="sec" id="users" aria-labelledby="h-users"><h2 id="h-users"><span class="sec-n" aria-hidden="true">2</span>المستخدمون وطريقة تفكيرهم</h2><p class="point">موظف الاستقبال الوحيد أول من يعاني من المشكلة، ولا يثق بالتأكيد إلا إذا جاء من شخص.</p><div class="block b-table"><div class="scroll" role="region" aria-label="شرائح المستخدمين" tabindex="0"><table><caption>شرائح المستخدمين</caption><thead><tr><th scope="col">الشريحة</th><th scope="col">الوصف</th><th scope="col">أهم احتياج</th><th scope="col">أكبر صعوبة</th></tr></thead><tbody><tr><th scope="row">موظف استقبال وحيد</th><td>شخص واحد في المكتب مع طبيب أو طبيبين</td><td>ملء الفراغات دون مغادرة المكتب</td><td>يقطع وصول المرضى مكالماته</td></tr><tr><th scope="row">فريق استقبال</th><td>3 أشخاص أو أكثر بتقويم مشترك</td><td>معرفة من اتصل بمن</td><td>يتصل اثنان بالمريض نفسه</td></tr><tr><th scope="row">طبيب يملك العيادة</th><td>يعالج المرضى ويدير العمل</td><td>يوم مكتمل بلا مفاجآت</td><td>لا يعرف بالفراغ إلا لحظة حدوثه</td></tr></tbody></table></div></div><details class="more"><summary>مزيد من التفاصيل: كيف يتحدثون عن الأمر</summary><div class="block b-text"><h3>كيف يتحدثون عن الأمر</h3><p>يقول موظفو الاستقبال <em>فراغ</em>، ولا يقولون «نسبة التغيّب». والمريض <strong>المؤكد</strong> عندهم هو من تحدث إلى شخص، أما وصول الرسالة فلا يُحسب تأكيدًا. لذلك ستفقد شارة «مؤكد» الخضراء ثقتهم إن اعتمدت على وصول الرسالة وحده. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div></details><div class="block b-list"><h3>مواضع الألم</h3><ul><li>في 10:40 يرى الموظف فراغًا في 11:30 ودفترًا فيه 30 اسمًا، ولا يعرف من يستطيع الوصول خلال 50 دقيقة.</li><li>بعد المكالمة يكتب على الورق «تركت رسالة صوتية»، فتبدأ المناوبة التالية من الصفر.</li></ul></div></section><section class="sec" id="current" aria-labelledby="h-current"><h2 id="h-current"><span class="sec-n" aria-hidden="true">3</span>كيف يُنجز العمل اليوم</h2><p class="point">لدى العيادات قائمة انتظار فعلًا، لكنها دفتر ورقي لا يستخدمه إلا شخص واحد.</p><div class="block b-text"><h3>المهمة الحقيقية</h3><p>«إبقاء الكرسي مشغولًا اليوم دون إزعاج أحد.» التذكيرات مجرد وسيلة من وسائل ذلك.</p></div><div class="block b-callout"><div class="callout insight"><p class="tone">ملاحظة مهمة</p><h3>الحل البديل دفتر ورقي</h3><p>يحتفظ موظفو الاستقبال بقائمة مكتوبة بخط اليد لمن يريدون موعدًا أقرب، لأن التقويم لا يحفظ ملاحظة «يقبل موعدًا أقرب» بجانب الحجز. ويتصلون بها من أولها إلى آخرها، فتصل كل العروض إلى الأشخاص أنفسهم. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div></div><details class="more"><summary>مزيد من التفاصيل: أين يتعثر العمل</summary><div class="block b-list"><h3>أين يتعثر العمل</h3><ul><li>الدفتر موجود في المكتب، ولا يستطيع أحد غير الموظف استخدامه.</li><li>لا يذكر الدفتر مدة العلاج، فيُعرض فراغ مدته 20 دقيقة على مريض يحتاج إلى 60 دقيقة.</li><li>إذا ازدحم المكتب، يبقى الموعد فارغًا. <span class="ev ev-unverified">يحتاج إلى تحقق</span></li></ul></div></details></section><section class="sec" id="workflow" aria-labelledby="h-workflow"><h2 id="h-workflow"><span class="sec-n" aria-hidden="true">4</span>خريطة سير العمل</h2><p class="point">يضيع الموعد في لحظتين: حين يصمت المريض، وحين لا يجد أحد من يملأ الفراغ في الوقت المناسب.</p><div class="block b-workflow"><ol class="workflow"><li><p class="who">موظف الاستقبال</p><p class="action">يحجز الموعد ويطلب رقم الهاتف.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يحفظ الحجز.</dd></div><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>يكتب في الدفتر «يريد موعدًا أقرب».</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>رغبة المريض في موعد أقرب محفوظة خارج النظام.</dd></div></dl></li><li><p class="who">المريض</p><p class="action">يتلقى تذكيرًا قبل الموعد بيومين.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يرسل رسالة نصية واحدة.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>لا يمكن الرد عليها.</dd></div></dl></li><li class="is-critical"><p class="who">المريض<span class="flag">لحظة حاسمة</span></p><p class="action">يدرك أنه لن يستطيع الحضور، ويقرر هل يخبر العيادة. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p><dl><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>عليه أن يتصل في ساعات العمل.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>الاتصال محرج، فيفضّل بعضهم الصمت.</dd></div></dl></li><li class="is-critical"><p class="who">موظف الاستقبال<span class="flag">لحظة حاسمة</span></p><p class="action">يرى الفراغ ويبحث عمن يملؤه.</p><dl><div class="wf-manual"><dt>ما يُنجز يدويًا</dt><dd>يتصل بأسماء الدفتر بالترتيب.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>البحث عن شخص مناسب يستغرق وقتًا أطول من الفراغ نفسه.</dd></div></dl></li><li><p class="who">الطبيب المالك</p><p class="action">يراجع الأسبوع ويسأل لماذا كان الخميس هادئًا.</p><dl><div class="wf-system"><dt>ما يفعله النظام</dt><dd>يعرض الزيارات المكتملة.</dd></div><div class="wf-pain"><dt>أين يتعثر</dt><dd>لا يُظهر التقرير الفراغات ولا أسبابها.</dd></div></dl></li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> لا أحد يعرف لماذا لم يحضر المريض، فلا تستطيع العيادة التمييز بين الخوف والتكلفة والنسيان.</p></div></section><section class="sec" id="competitors" aria-labelledby="h-competitors"><h2 id="h-competitors"><span class="sec-n" aria-hidden="true">5</span>تحليل المنافسين</h2><p class="point">التذكيرات متوفرة لدى الجميع. ولا يملأ أي من منتجات العيادات الثلاثة التي راجعناها الموعد من تلقاء نفسه.</p><div class="block b-mechanics"><h3>كيف تعمل المنتجات الأخرى</h3><div class="mechanics"><article><h4>Slotwise <span class="chip">مباشر</span></h4><p class="lede">يبدأ من قائمة الانتظار</p><ol class="steps"><li>يضيف موظف الاستقبال المريض إلى قائمة الانتظار مع مدة العلاج.</li><li>إذا أُلغي موعد، يعرض النظام المرضى الذين يناسبهم الفراغ.</li><li>يختار الموظف واحدًا ويرسل العرض يدويًا.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> عرض واحد في كل مرة. وإذا لم يرد أحد، فعلى الموظف أن ينتبه ويحاول مجددًا.</p><p class="meta-line"> <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a></span></p></article><article><h4>Dentaflow <span class="chip">مباشر</span></h4><p class="lede">يبدأ من التذكيرات</p><ol class="steps"><li>يضبط المدير حتى ثلاثة تذكيرات.</li><li>يرد المريض بنعم أو لا.</li><li>يغيّر النظام لون الموعد في التقويم.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> الرد بـ«لا» يحوّل الموعد إلى الأحمر، ولا شيء يساعد على ملئه.</p><p class="meta-line"> <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-4" aria-label="المصدر 4">4</a></span></p></article><article><h4>Clinic One <span class="chip">مباشر</span></h4><p class="lede">نظام متكامل</p><ol class="steps"><li>يفتح موظف الاستقبال عرض اليوم ويحدد المواعيد غير المؤكدة.</li><li>يرسل إليها كلها رسالة واحدة.</li><li>يحدّث كل موعد يدويًا بعد الرد.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> تصل الردود إلى صندوق وارد منفصل.</p><p class="meta-line"> <span class="ev ev-unverified">يحتاج إلى تحقق</span></p></article><article><h4>TableTurn <span class="chip">غير مباشر</span></h4><p class="lede">حجز مطاعم بالنمط نفسه</p><ol class="steps"><li>ينضم الضيف إلى قائمة انتظار لفترة محددة.</li><li>إذا شغرت طاولة، تصل رسالة إلى كل من تناسبه.</li><li>يحصل عليها أول من يوافق، ويعرف الباقون أنها حُجزت.</li></ol><p class="unsolved"><strong>ما يبقى دون حل:</strong> الأولوية للأسرع ردًا، وقد يبدو ذلك غير عادل في الرعاية الصحية.</p><p class="meta-line"> <span class="ev ev-unverified">يحتاج إلى تحقق</span></p></article></div></div><div class="block b-screens"><h3>الشاشات</h3><p class="note">صور الشاشات ملك لأصحابها. للاستخدام الداخلي فقط، ولا يجوز نشرها.</p><h4 class="job">الإعداد <small>إنجاز العمل لأول مرة</small></h4><section class="flow"><h5>Slotwise <span class="chip">مباشر</span></h5><ol class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><div><p class="shot-title">إضافة مريض إلى قائمة الانتظار</p><p>تُطلب مدة العلاج عند الانضمام إلى القائمة.</p></div></div></li></ol><div class="lesson"><strong>ما نستفيده</strong><ul><li>علينا تعبئتها من بيانات الحجز.</li></ul></div><p class="flow-links"><a href="https://example.com/slotwise/waiting-lists">المصدر: Slotwise</a></p></section><h4 class="job">المتابعة <small>الحفاظ على صحته بعد ذلك</small></h4><section class="flow"><h5>Dentaflow <span class="chip">مباشر</span></h5><ol class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><div><p class="shot-title">التعامل مع موعد ملغى</p><p>يتحول الموعد إلى الأحمر ويبقى في التقويم.</p></div></div></li></ol><div class="lesson"><strong>ما نستفيده</strong><ul><li>لا تعرض مشكلة دون الخطوة التالية.</li></ul></div></section><section class="flow"><h5>Clinic One <span class="chip">مباشر</span></h5><ol class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><div><p class="shot-title">إرسال رسالة واحدة إلى كل المواعيد غير المؤكدة</p><p>تُحدد المواعيد غير المؤكدة من عرض اليوم.</p></div></div></li></ol><div class="lesson"><strong>ما نستفيده</strong><ul><li>علينا إعادة الردود إلى التقويم.</li></ul></div></section><section class="flow"><h5>TableTurn <span class="chip">غير مباشر</span></h5><ol class="screens"><li><p class="noshot"><strong>لا تتوفر صورة للشاشة</strong>هذا المنتج خيالي، فلا توجد شاشة لتصويرها.</p><div class="shot-body"><div><p class="shot-title">رسالة واحدة إلى كل المنتظرين</p><p>يصل العرض نفسه إلى الجميع، ويفوز به أول من يوافق.</p></div></div></li></ol><div class="lesson"><strong>ما نستفيده</strong><ul><li>لا تجعل الأولوية للأسرع ردًا في الرعاية الصحية.</li></ul></div></section></div><div class="block b-scorecard"><h3>النتيجة الموزونة</h3><ol class="bars"><li><span class="bar-name">Slotwise</span><span class="bar" aria-hidden="true"><i class="high" style="width:73%"></i><i class="low" style="width:59%"></i></span><span class="bar-value"><b>59%</b> <span class="upto">حتى 73%</span></span></li><li><span class="bar-name">Dentaflow</span><span class="bar" aria-hidden="true"><i class="high" style="width:43%"></i><i class="low" style="width:43%"></i></span><span class="bar-value"><b>43%</b></span></li><li><span class="bar-name">Clinic One</span><span class="bar" aria-hidden="true"><i class="high" style="width:55%"></i><i class="low" style="width:27%"></i></span><span class="bar-value"><b>27%</b> <span class="upto">حتى 55%</span></span></li><li class=own><span class="bar-name">Brightbook <span class="chip chip-own">منتجك</span></span><span class="bar" aria-hidden="true"><i class="high" style="width:18%"></i><i class="low" style="width:18%"></i></span><span class="bar-value"><b>18%</b></span></li></ol><p class="note">وزن الميزة الأساسية 3، والمهمة 2، والمتقدمة 1. الميزة الجزئية تنال نصف وزنها. يوضح الجزء المخطط إلى أي حد قد ترتفع النتيجة لو ثبت وجود كل الميزات غير المؤكدة.</p><details class="more"><summary>مقارنة الميزات</summary><div class="scroll" role="region" aria-label="مقارنة الميزات" tabindex="0"><table class="matrix"><caption>مقارنة الميزات</caption><thead><tr><th scope="col">الميزة</th><th scope="col">الوزن</th><th scope="col">Brightbook</th><th scope="col">Slotwise</th><th scope="col">Dentaflow</th><th scope="col">Clinic One</th></tr></thead><tbody><tr class="group"><th scope="rowgroup" colspan="6">التذكير</th></tr><tr><th scope="row">تذكيرات تلقائية</th><td>أساسية (3)</td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr><tr><th scope="row">الرد يحدّث التقويم</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr><tr><th scope="row">قناة تواصل لكل مريض</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">المعرفة المبكرة</th></tr><tr><th scope="row">إلغاء الموعد أو نقله بضغطة</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td></tr><tr><th scope="row">سجل مكالمات مشترك</th><td>مهمة (2)</td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td></tr><tr><th scope="row">عربون عند الحجز</th><td>متقدمة (1)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">ملء الفراغ</th></tr><tr><th scope="row">قائمة انتظار داخل التقويم</th><td>أساسية (3)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-unknown">غير مؤكدة</span></td></tr><tr><th scope="row">المطابقة حسب مدة العلاج</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-full">كاملة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr><tr><th scope="row">إرسال العروض تلقائيًا</th><td>مهمة (2)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-none">غير متوفرة</span></td></tr></tbody><tbody><tr class="group"><th scope="rowgroup" colspan="6">التعلّم</th></tr><tr><th scope="row">تقرير بالفراغات وأسبابها</th><td>متقدمة (1)</td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td><td><span class="sc sc-none">غير متوفرة</span></td><td><span class="sc sc-partial">جزئية</span></td></tr></tbody><tfoot><tr><th scope="row" colspan="2">النتيجة المؤكدة</th><td><strong>18%</strong></td><td><strong>59%</strong></td><td><strong>43%</strong></td><td><strong>27%</strong></td></tr></tfoot></table></div></details></div><div class="block b-map"><h3>خريطة التموضع</h3><div class="map"><div class="plot-wrap" aria-hidden="true" dir="ltr"><span class="ax ax-top">يملأ الفراغات</span><div class="plot"><span class="dot dot-today" style="left:30%;bottom:14%">1</span><span class="dot dot-other" style="left:36%;bottom:78%">2</span><span class="dot dot-other" style="left:76%;bottom:20%">3</span><span class="dot dot-other" style="left:16%;bottom:34%">4</span><span class="dot dot-target" style="left:72%;bottom:82%">5</span></div><span class="ax ax-bottom">يذكّر فقط</span><span class="ax ax-x"><span>يدوي</span><span>تلقائي</span></span></div><ul class="map-key"><li><span class="dot dot-today" aria-hidden="true">1</span><span><strong>Brightbook</strong> <span class="chip chip-own">اليوم</span><small>يدوي، يذكّر فقط</small></span></li><li><span class="dot dot-other" aria-hidden="true">2</span><span><strong>Slotwise</strong><small>يدوي، يملأ الفراغات</small></span></li><li><span class="dot dot-other" aria-hidden="true">3</span><span><strong>Dentaflow</strong><small>تلقائي، يذكّر فقط</small></span></li><li><span class="dot dot-other" aria-hidden="true">4</span><span><strong>Clinic One</strong><small>يدوي، يذكّر فقط</small></span></li><li><span class="dot dot-target" aria-hidden="true">5</span><span><strong>Brightbook V1</strong> <span class="chip chip-own">الهدف</span><small>تلقائي، يملأ الفراغات</small></span></li></ul></div><p>يدل الدفتر على أن العيادات تريد ملء الفراغات. أما قبول المرضى للعروض التلقائية فلم يثبت بعد. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div><div class="block b-roadmap"><h3>ما يلزم للوصول إلى الهدف</h3><div class="swot"><section class="q"><h4>الإصدار الأول: بلوغ الهدف</h4><ul><li>قائمة انتظار داخل التقويم تشمل مدة العلاج</li><li>عروض تُرسل بالترتيب ولكل منها مهلة</li><li>رد يحدّث الحجز</li></ul></section><section class="q"><h4>الإصدار الثاني: الحفاظ عليه</h4><ul><li>القناة المفضلة لكل مريض</li><li>عرض أسبوعي للفراغات وأسبابها</li></ul></section></div></div><div class="block b-text"><h3>ماذا يعني هذا كله</h3><p>التذكيرات التلقائية هي الحد الأدنى. ومن بين منتجات العيادات الثلاثة التي راجعناها، لا يرسل أي منها عرضًا بالموعد الشاغر من تلقاء نفسه. النجاح أن يرى موظف الاستقبال فراغًا، ثم يجده ممتلئًا بعد دقائق دون أن يجري مكالمة. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a> <a href="#source-4" aria-label="المصدر 4">4</a></span></p></div></section><section class="sec" id="business" aria-labelledby="h-business"><h2 id="h-business"><span class="sec-n" aria-hidden="true">6</span>نموذج العمل والمؤشرات</h2><p class="point">ما يستحق البيع هو المواعيد المعوّضة، لا تذكيرات أفضل. فالكرسي الفارغ يكلف مثل المشغول تقريبًا.</p><p class="blind"><strong>نقطة عمياء شائعة.</strong> كثيرًا ما يتجاوز المصممون هذا القسم.</p><div class="block b-callout"><div class="callout insight"><p class="tone">ملاحظة مهمة</p><h3>الكرسي الفارغ يكلف مثل المشغول تقريبًا</h3><p>الرواتب والإيجار والمعدات مدفوعة في الحالتين. لذلك يكاد دخل الموعد المعوّض يكون ربحًا صافيًا، وهذا أسهل بيعًا من تذكير أفضل. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></p></div></div><details class="more"><summary>مزيد من التفاصيل: قرارات التصميم والمؤشر الذي تؤثر فيه</summary><div class="block b-table"><div class="scroll" role="region" aria-label="قرارات التصميم والمؤشر الذي تؤثر فيه" tabindex="0"><table><caption>قرارات التصميم والمؤشر الذي تؤثر فيه</caption><thead><tr><th scope="col">القرار</th><th scope="col">المؤشر</th><th scope="col">الأثر المتوقع</th></tr></thead><tbody><tr><th scope="row">الإلغاء بضغطة واحدة</th><td>عدد الساعات بين الإلغاء والموعد</td><td>يرتفع. وقد يرتفع عدد الإلغاءات أيضًا، فراقب الاثنين.</td></tr><tr><th scope="row">عرض المواعيد تلقائيًا</th><td>نسبة المواعيد الشاغرة التي مُلئت</td><td>ترتفع</td></tr><tr><th scope="row">طلب عربون</th><td>الحجوزات المكتملة</td><td>قد تنخفض. اختبر ذلك مع المرضى الجدد فقط.</td></tr></tbody></table></div></div></details><div class="block b-list"><h3>كيف نعرف أن الحل نجح</h3><ul><li><strong>مؤشر النجاح:</strong> نسبة المواعيد الشاغرة التي مُلئت في اليوم نفسه.</li><li><strong>ما يجب ألا يسوء:</strong> نسبة المرضى الذين يوقفون الرسائل.</li></ul></div></section><section class="sec" id="market" aria-labelledby="h-market"><h2 id="h-market"><span class="sec-n" aria-hidden="true">7</span>حجم السوق والقيود</h2><p class="point">معظم العيادات تستخدم برنامج حجز، فالفرصة داخل التقويم الذي لديها.</p><div class="block b-stats"><ul class="stats"><li><strong class="num">4,200</strong><span>عيادة مستقلة في السوق <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-2" aria-label="المصدر 2">2</a></span></span></li><li><strong class="num">61%</strong><span>تستخدم برنامجًا للحجز <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-2" aria-label="المصدر 2">2</a></span></span></li><li><strong class="num">9 من 12</strong><span>عيادة زرناها تحتفظ بقائمة انتظار ورقية <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a></span></span></li></ul></div><div class="block b-callout"><div class="callout warning"><p class="tone">انتبه</p><h3>قد تكشف الرسائل معلومات صحية</h3><p>ذكر نوع العلاج في رسالة نصية قد يُظهر معلومات صحية خاصة على شاشة مقفلة. لذلك يجب أن يقتصر العرض على الوقت واسم العيادة. <span class="ev ev-sourced">موثّق</span> <span class="cites"><a href="#source-5" aria-label="المصدر 5">5</a></span></p></div></div><div class="block b-callout"><div class="callout gap"><p class="tone">معلومة ناقصة</p><h3>لا توجد نسبة تغيّب موثوقة لهذه الشريحة</h3><p>الأرقام التي وجدناها من شركات تبيع الحلول، ولم توضح طريقة حسابها. اطلب من 10 عملاء بيانات التقويم لثلاثة أشهر.</p></div></div></section><section class="sec" id="swot" aria-labelledby="h-swot"><h2 id="h-swot"><span class="sec-n" aria-hidden="true">8</span>تحليل SWOT والفرص</h2><p class="point">علينا نقل الدفتر إلى التقويم أولًا، ثم إرسال العروض تلقائيًا.</p><div class="block b-swot"><div class="swot"><section class="q q-strengths"><h4>نقاط القوة</h4><ul><li>التقويم مفتوح أمام موظف الاستقبال طوال اليوم.</li><li>مدة العلاج محفوظة مع كل حجز.</li></ul></section><section class="q q-weaknesses"><h4>نقاط الضعف</h4><ul><li>لا يستطيع المرضى الرد على تذكيراتنا.</li><li>ليس لدينا بيانات عن قوائم الانتظار.</li></ul></section><section class="q q-opportunities"><h4>الفرص</h4><ul><li>علينا عرض المواعيد الشاغرة تلقائيًا، لأن أيًا من منتجات العيادات الثلاثة التي راجعناها لا يفعل ذلك. <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-3" aria-label="المصدر 3">3</a> <a href="#source-4" aria-label="المصدر 4">4</a></span></li><li>علينا تحويل الدفتر الورقي إلى قائمة رقمية أولًا، لأن العيادات تعرف فكرته.</li></ul></section><section class="q q-threats"><h4>التهديدات</h4><ul><li>يفصل Slotwise عن العروض التلقائية خطوة واحدة، لذلك علينا إطلاق نسخة محدودة مبكرًا.</li><li>قد تحدّ قواعد الموافقة الأكثر صرامة من الرسائل، لذلك علينا تسجيل الموافقة من اليوم الأول.</li></ul></section></div></div><div class="block b-opportunities"><h3>على ماذا نراهن</h3><ol class="opps"><li><h4>عرض المواعيد الشاغرة بالترتيب وبمهلة محددة <span class="ev ev-inferred">مستنتج</span> <span class="cites"><a href="#source-1" aria-label="المصدر 1">1</a> <a href="#source-3" aria-label="المصدر 3">3</a></span></h4><dl><div><dt>لماذا الآن</dt><dd>قوائم الانتظار موجودة على الورق، ولم نجد منتجًا للعيادات يديرها تلقائيًا.</dd></div><div><dt>ما يتيحه</dt><dd>تمتلئ الفراغات بينما يواصل موظف الاستقبال عمله.</dd></div></dl></li><li><h4>إتاحة الإلغاء بضغطة واحدة <span class="ev ev-unverified">يحتاج إلى تحقق</span></h4><dl><div><dt>لماذا الآن</dt><dd>من يحرجه الاتصال لا يخبر العيادة بشيء.</dd></div><div><dt>ما يتيحه</dt><dd>تعرف العيادة أبكر، فيبقى وقت لملء الموعد.</dd></div></dl></li></ol></div></section><section class="sec" id="next" aria-labelledby="h-next"><h2 id="h-next"><span class="sec-n" aria-hidden="true">9</span>ما ينقصنا والخطوات التالية</h2><p class="point">قبل التصميم، تحقق من قبول المرضى للعروض التي تصلهم قبل الموعد بوقت قصير.</p><div class="block b-table"><div class="scroll" role="region" aria-label="ما لا نعرفه بعد" tabindex="0"><table><caption>ما لا نعرفه بعد</caption><thead><tr><th scope="col">السؤال</th><th scope="col">من يستطيع الإجابة</th></tr></thead><tbody><tr><th scope="row">هل يقبل المرضى موعدًا قبله بساعتين؟</th><td>مرضى على قائمة انتظار اليوم</td></tr><tr><th scope="row">كم مرة يترك موظف الاستقبال الموعد فارغًا؟</th><td>الملاحظة في عيادتين</td></tr><tr><th scope="row">هل في Clinic One قائمة انتظار؟</th><td>اثنان من مستخدمي Clinic One</td></tr></tbody></table></div></div><div class="block b-activities"><h3>ابدأ بهذا</h3><ol class="opps"><li><h4>اجلس في مكتبي استقبال، صباحًا كاملًا في كل منهما</h4><p>لترى كيف تُملأ الفراغات فعلًا، وكم مرة لا تُملأ.</p><dl><div><dt>متى</dt><dd>هذا الأسبوع، قبل تصميم أي شاشة</dd></div><div><dt>كيف</dt><dd><ul><li>احضر قبل فتح العيادة في أكثر الأيام ازدحامًا.</li><li>اتفق مع العيادة على ما يمكنك تدوينه عن المرضى.</li><li>دوّن كل فراغ، وما جُرّب لملئه، وكم استغرق ذلك.</li></ul></dd></div><div><dt>ما تخرج به</dt><dd>عدد حقيقي للفراغات والمحاولات والمواعيد التي مُلئت.</dd></div></dl></li><li><h4>قدّم العرض يدويًا</h4><p>لتختبر أخطر افتراض قبل بناء أي شيء.</p><dl><div><dt>متى</dt><dd>بعد الزيارتين مباشرة</dd></div><div><dt>كيف</dt><dd><ul><li>اطلب من عيادة واحدة إرسال عروض نصية إلى أسماء دفترها لمدة أسبوعين.</li><li>سجّل من يقبل، وبعد كم من الوقت.</li></ul></dd></div><div><dt>ما تخرج به</dt><dd>دليل على نجاح العروض القريبة أو فشلها.</dd></div></dl></li></ol></div><details class="more"><summary>مزيد من التفاصيل: أسئلة لموظف الاستقبال</summary><div class="block b-list"><h3>أسئلة لموظف الاستقبال</h3><ul><li>«احكِ لي عن آخر موعد أُلغي، من البداية.»</li><li>«أرني كيف تتابع من يريدون موعدًا أقرب.»</li><li>«ماذا جربت لتسهيل ذلك؟ وماذا حدث؟»</li></ul></div></details><div class="block b-list"><h3>هل أنت مستعد للتصميم؟</h3><ul><li>اليوم، يتصل موظف الاستقبال بأسماء دفتر ورقي عدة مرات في الأسبوع، لأن التقويم بلا قائمة انتظار.</li><li>يكلفه ذلك <strong>[الوقت لكل فراغ: لم يُقَس بعد]</strong>.</li><li>يسميه <em>فراغًا</em>. وينتهي العمل عنده حين يكون الكرسي مشغولًا.</li><li>أقل ما نثق به أن يقبل المرضى موعدًا قريبًا. سنختبر ذلك بتقديم العروض يدويًا.</li></ul></div></section><section class="sec sources" id="sources" aria-labelledby="h-sources"><h2 id="h-sources">المصادر</h2><ol><li id="source-1" tabindex="-1">دراسة يوميات مكتب الاستقبال في 12 عيادة. جمعية طب الأسنان (خيالية)، 2026</li><li id="source-2" tabindex="-1">إحصاء العيادات. مكتب الإحصاءات الصحية (خيالي)، 2025</li><li id="source-3" tabindex="-1"><a href="https://example.com/slotwise/waiting-lists">مركز مساعدة Slotwise: قوائم الانتظار</a>. Slotwise (خيالية)، 2026. تاريخ الاطلاع: 1 ديسمبر 2026</li><li id="source-4" tabindex="-1"><a href="https://example.com/dentaflow/reminders">مركز مساعدة Dentaflow: التذكيرات</a>. Dentaflow (خيالية)، 2026. تاريخ الاطلاع: 1 ديسمبر 2026</li><li id="source-5" tabindex="-1"><a href="https://example.com/guidance">إرشادات الرسائل الصحية إلى المرضى</a>. هيئة حماية البيانات (خيالية)، 2024. تاريخ الاطلاع: 2 ديسمبر 2026</li></ol></section></main>
 </div>
 <dialog class="lightbox" aria-labelledby="lb-title"><div class="lb-bar"><p id="lb-title"></p><button type="button">إغلاق</button></div><div class="lb-view" tabindex="0" role="region" aria-labelledby="lb-title"><img alt=""></div></dialog>
 <script>
-/* The page works without this file. It adds two things: the current section in
-   the contents list, and full-size screenshots. */
+/* The page works without this file. It adds the current section in the contents
+   list, full-size screenshots, and folded detail in the printed copy. */
 (function () {
   var links = {};
   document.querySelectorAll('.toc a').forEach(function (a) {
@@ -311,6 +371,15 @@ dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
   addEventListener('resize', queue);
   mark();
 
+  var folded = [];
+  addEventListener('beforeprint', function () {
+    folded = Array.prototype.slice.call(document.querySelectorAll('details:not([open])'));
+    folded.forEach(function (d) { d.open = true; });
+  });
+  addEventListener('afterprint', function () {
+    folded.forEach(function (d) { d.open = false; });
+  });
+
   var box = document.querySelector('.lightbox');
   if (!box || !box.showModal) return;
   var image = box.querySelector('img');
@@ -320,7 +389,7 @@ dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
       var source = button.querySelector('img');
       image.src = source.src;
       image.alt = source.alt;
-      title.textContent = button.parentNode.querySelector('h5').textContent;
+      title.textContent = button.parentNode.querySelector('.shot-title').textContent;
       box.showModal();
     });
   });

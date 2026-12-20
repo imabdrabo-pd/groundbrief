@@ -4,12 +4,14 @@ A Claude skill that researches a product domain before you design for it. Give i
 
 Made for product designers and product managers.
 
-![A sample brief: title and market on a dark header, a numbered contents list, and a one-line finding with its key points](docs/preview.png)
+![A sample brief: a dark cover with the title and three circles, then white cards on a light gray page, with a numbered contents list beside a one-line finding and its key points](docs/preview.png)
 
 ## What you get
 
 One HTML file that works offline, with nine sections: domain overview, users, current behavior, workflow map, competitive analysis, business model, market and constraints, SWOT, and next steps.
 
+- **The point first.** Every section opens with the one sentence to remember. Deeper detail stays folded until you want it.
+- **Real competitor screens.** Claude finds each competitor's help articles and FAQs, saves the screens that show the feature, and lays them out as step-by-step flows. If there are none, the brief says where it looked.
 - **Evidence marks.** Key claims are marked sourced, inferred or needs checking, and the page opens with how many there are of each.
 - **Honest scores.** Competitor scores are calculated from a feature table. A feature nobody could confirm widens the range instead of counting as missing.
 - **An order that fits your role.** Designers start with users, PMs start with the market. Both get every section, with their common blind spot pointed out.
@@ -20,7 +22,7 @@ One HTML file that works offline, with nine sections: domain overview, users, cu
 
 ![The same sample brief in Arabic, laid out right to left](docs/preview-ar.png)
 
-To see a full brief, download the sample in [English](examples/appointment-no-shows.html) and [Arabic](examples/appointment-no-shows.ar.html), keep both in one folder and open either in a browser. Their companies, figures and sources are invented.
+To see a full brief, download the sample in [English](examples/appointment-no-shows.html) and [Arabic](examples/appointment-no-shows.ar.html), keep both in one folder and open either in a browser. Their companies, figures and sources are invented, so they have no competitor screens.
 
 ## Install
 
@@ -39,7 +41,7 @@ Download [domain-intelligence-brief.zip](download/domain-intelligence-brief.zip)
 
 Copy `skills/domain-intelligence-brief` into `~/.claude/skills/`.
 
-Building the page needs Python 3.8 or later and nothing else. Web access makes the research much better. A browser or a design reference tool such as Mobbin helps with screenshots, but neither is required.
+Building the page needs Python 3.8 or later and nothing else. Web access makes the research much better. Competitor screens come from public help articles. A browser or a design reference tool such as Mobbin helps when a site can't be read directly.
 
 ## Use
 
