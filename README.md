@@ -4,12 +4,13 @@ A Claude skill that researches a product domain before you design for it. Give i
 
 Made for product designers and product managers.
 
-![A sample brief: a dark cover with a faint grid and lime glow, then white cards on a light gray page, with a numbered contents list beside a one-line finding and its key points](docs/preview.png)
+![The workflow tab of a sample brief: five numbered steps with two critical moments highlighted, beside a contents list that switches sections](docs/preview.png)
 
 ## What you get
 
 One HTML file that works offline, with nine sections: domain overview, users, current behavior, workflow map, competitive analysis, business model, market and constraints, SWOT, and next steps.
 
+- **One section at a time.** Sections open as tabs, so nobody faces a wall of text. Links, Back and your browser's search still work, and printing gives the full brief.
 - **The point first.** Every section opens with the one sentence to remember. Deeper detail stays folded until you want it.
 - **Real competitor screens.** Claude finds each competitor's help articles and FAQs, saves the screens that show the feature, and lays them out as step-by-step flows. If there are none, the brief says where it looked.
 - **Evidence marks.** Key claims are marked sourced, inferred or needs checking, and the page opens with how many there are of each.

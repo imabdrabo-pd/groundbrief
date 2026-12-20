@@ -565,8 +565,8 @@
       {
         "type": "callout",
         "tone": "insight",
-        "title": "An empty chair costs almost as much as a full one",
-        "body": "Staff, rent and equipment are paid either way. A refilled slot is close to pure margin, which makes it easier to sell than a better reminder.",
+        "title": "A refilled slot is close to pure margin",
+        "body": "Staff, rent and equipment are paid either way. That makes a refilled slot easier to sell than a better reminder.",
         "evidence": "inferred",
         "sources": [
           "s1"

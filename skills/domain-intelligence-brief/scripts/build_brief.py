@@ -45,7 +45,7 @@ SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
 # Every fixed word on the page. meta.labels can override any of them.
 LABELS = {
-    "kind": "Domain intelligence brief", "made": "Made by", "maker": "Mahmoud Abdrabo", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
+    "kind": "Domain intelligence brief", "made": "Made by", "previous_tab": "Previous", "next_tab": "Next", "maker": "Mahmoud Abdrabo", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
     "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
     "designer": "Designer", "pm": "Product manager",
     "blind_spot": "Common blind spot", "blind_spot_designer": "Designers tend to skip this one.",
@@ -94,7 +94,7 @@ SECTION_TITLES_AR = {
 }
 
 LABELS_AR = {
-    "kind": "موجز دراسة المجال", "made": "صنعه", "maker": "محمود عبد ربه", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
+    "kind": "موجز دراسة المجال", "made": "صنعه", "previous_tab": "السابق", "next_tab": "التالي", "maker": "محمود عبد ربه", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
     "market": "السوق", "product": "المنتج", "role": "كُتب لـ", "date": "التاريخ",
     "designer": "مصمم المنتج", "pm": "مدير المنتج",
     "blind_spot": "نقطة عمياء شائعة", "blind_spot_designer": "كثيرًا ما يتجاوز المصممون هذا القسم.",
@@ -391,7 +391,7 @@ def check_block(kind, block, where, status, lang, base, err, warn):
                 err(f"{where}: every point needs a name.")
         for i, a in enumerate(points):
             for b in points[i + 1:]:
-                if abs(a["x"] - b["x"]) < 6 and abs(a["y"] - b["y"]) < 8:
+                if abs(a["x"] - b["x"]) < 18 and abs(a["y"] - b["y"]) < 14:
                     warn(f"{where}: {a['name']} and {b['name']} overlap. Move one if the evidence allows.")
         if not any(p.get("role") == "target" for p in points):
             warn(f'{where}: no point has role "target".')
@@ -554,8 +554,10 @@ class Renderer:
                 for k in ("system", "manual", "pain") if step.get(k))
             flag = f'<span class="flag">{self.t("critical")}</span>' if step.get("critical") else ""
             cls = ' class="is-critical"' if step.get("critical") else ""
-            out += (f'<li{cls}><p class="who">{inline(step["who"])}{flag}</p>'
-                    f'<p class="action">{inline(step["action"])}{self.marks(step)}</p>'
+            marks = self.marks(step)
+            marks = f'<p class="meta-line">{marks}</p>' if marks else ""
+            out += (f'<li{cls}><div class="wf-step"><p class="who">{inline(step["who"])}{flag}</p>'
+                    f'<p class="action">{inline(step["action"])}</p>{marks}</div>'
                     + (f"<dl>{rows}</dl>" if rows else "") + "</li>")
         return f'{self.title(b)}<ol class="workflow">{out}</ol>{self.unsolved(b)}'
 
@@ -618,18 +620,20 @@ class Renderer:
         def side(value, axis):
             return axis["low"] if value < 50 else axis["high"]
 
-        for n, p in enumerate(b["points"], 1):
+        for p in b["points"]:
             role = p.get("role") if p.get("role") in ("today", "target") else "other"
-            dots += f'<span class="dot dot-{role}" style="left:{p["x"]}%;bottom:{p["y"]}%">{n}</span>'
-            chip = f' <span class="chip chip-own">{self.t(role)}</span>' if role != "other" else ""
-            keys += (f'<li><span class="dot dot-{role}" aria-hidden="true">{n}</span><span><strong>{esc(p["name"])}</strong>{chip}'
-                     f'<small>{esc(side(p["x"], x))}{self.lang["comma"]}{esc(side(p["y"], y))}</small></span></li>')
+            tag = f' <em>{self.t(role)}</em>' if role != "other" else ""
+            dots += (f'<span class="dot dot-{role}" style="left:{p["x"]}%;bottom:{p["y"]}%">'
+                     f'<b dir="auto">{esc(p["name"])}{tag}</b></span>')
+            chip = f' ({self.t(role)})' if role != "other" else ""
+            keys += (f'<li>{esc(p["name"])}{chip}: '
+                     f'{esc(side(p["x"], x))}{self.lang["comma"]}{esc(side(p["y"], y))}</li>')
         note = (f'<p>{inline(b["target_evidence"])}{self.marks(b)}</p>' if b.get("target_evidence") else "")
         return (f'<h3>{inline(b.get("title") or self.labels["map_title"])}</h3><div class="map">'
                 f'<div class="plot-wrap" aria-hidden="true" dir="ltr"><span class="ax ax-top">{esc(y["high"])}</span>'
-                f'<div class="plot">{dots}</div><span class="ax ax-bottom">{esc(y["low"])}</span>'
-                f'<span class="ax ax-x"><span>{esc(x["low"])}</span><span>{esc(x["high"])}</span></span></div>'
-                f'<ul class="map-key">{keys}</ul></div>{note}')
+                f'<span class="ax ax-low">{esc(x["low"])}</span><div class="plot"><div class="plot-in">{dots}</div></div>'
+                f'<span class="ax ax-high">{esc(x["high"])}</span><span class="ax ax-bottom">{esc(y["low"])}</span></div>'
+                f'<ul class="sr">{keys}</ul></div>{note}')
 
     def image(self, item):
         path = self.base / item["src"]
@@ -653,6 +657,7 @@ class Renderer:
 
     def flow(self, name, steps):
         """One competitor's screens, in the order a person meets them."""
+        bare = not any(i.get("src") for i in steps)
         cards, links = "", {}
         for n, i in enumerate(steps, 1):
             if i.get("url"):
@@ -667,10 +672,11 @@ class Renderer:
             cards += (f'<li>{media}<div class="shot-body">{number}<div><p class="shot-title">{inline(i["title"])}</p>'
                       f'<p>{inline(i["shows"])}</p></div></div></li>')
         lessons = [i["takeaway"] for i in steps if i.get("takeaway")]
+        lesson = f' {inline(lessons[0])}' if len(lessons) == 1 else self.bullets(lessons)
         found = " ".join(f'<a href="{esc(u)}">{self.t("source")}: {esc(t)}</a>' for u, t in links.items())
-        return (f'<section class="flow"><h5>{esc(name)} <span class="chip">{self.t(steps[0]["kind"])}</span></h5>'
-                f'<ol class="screens">{cards}</ol><div class="lesson"><strong>{self.t("takeaway")}</strong>'
-                f'{self.bullets(lessons)}</div>' + (f'<p class="flow-links">{found}</p>' if found else "") + "</section>")
+        return (f'<section class="flow{" is-bare" if bare else ""}"><h5>{esc(name)} <span class="chip">{self.t(steps[0]["kind"])}</span></h5>'
+                f'<ol class="screens">{cards}</ol><div class="lesson"><strong>{self.t("takeaway")}:</strong>'
+                f'{lesson}</div>' + (f'<p class="flow-links">{found}</p>' if found else "") + "</section>")
 
     def b_swot(self, b):
         out = ""
@@ -709,7 +715,8 @@ class Renderer:
         summary_html = (f'<section class="summary" id="summary" aria-labelledby="h-summary"><h2 id="h-summary">{self.t("summary")}</h2>'
                         f'<p class="headline">{inline(summary["headline"])}</p>{headline_marks}'
                         + (self.bullets(summary["points"]) if summary.get("points") else "") + "</section>")
-        nav = body = ""
+        nav = f'<li><a href="#summary"><span aria-hidden="true"></span>{self.t("summary")}</a></li>'
+        body = ""
         for n, key in enumerate(ORDER[role], 1):
             point = f'<p class="point">{self.claim(self.brief["takeaways"][key])}</p>'
             blocks = self.blocks(self.brief["sections"][key])
@@ -750,8 +757,8 @@ class Renderer:
             segs = "".join(f'<i class="seg-{k}" style="flex-grow:{v}"></i>' for k, v in self.counts.items() if v)
             legend = "".join(f'<li><span class="ev ev-{k}">{self.t(k)}</span> <b>{v}</b><small>{self.t(k + "_help")}</small></li>'
                              for k, v in self.counts.items())
-            meter = (f'<section class="evidence" aria-labelledby="h-ev"><h2 id="h-ev">{self.t("evidence_title")}</h2>'
-                     f'<p>{self.t("evidence_note")}</p><div class="meter" aria-hidden="true">{segs}</div><ul>{legend}</ul></section>')
+            meter = (f'<section class="evidence" aria-labelledby="h-ev"><div class="ev-head"><h2 id="h-ev">{self.t("evidence_title")}</h2>'
+                     f'<p>{self.t("evidence_note")}</p></div><div class="ev-body"><div class="meter" aria-hidden="true">{segs}</div><ul>{legend}</ul></div></section>')
         css = (ASSETS / "brief.css").read_text("utf-8")
         js = (ASSETS / "brief.js").read_text("utf-8")
         return f"""<!DOCTYPE html>
@@ -767,8 +774,9 @@ class Renderer:
 <a class="skip" href="#main">{self.t('skip')}</a>
 <header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
-<nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
-<main id="main" tabindex="-1">{summary_html}{meter}{body}</main>
+<nav class="toc" aria-label="{self.t('contents')}"><details open><summary><span>{self.t('contents')}</span><b class="now"></b></summary><ol>{nav}</ol></details></nav>
+<main id="main" tabindex="-1"><div class="opening">{summary_html}{meter}</div>{body}
+<nav class="pager" aria-label="{self.t('previous_tab')}, {self.t('next_tab')}" hidden><a class="prev" href="#summary"><small>{self.t('previous_tab')}</small><b></b></a><a class="next" href="#summary"><small>{self.t('next_tab')}</small><b></b></a></nav></main>
 </div>
 <footer class="wrap made"><p>{self.t('made')} <a href="https://imabdrabo.com">{self.t('maker')}</a></p></footer>
 <dialog class="lightbox" aria-labelledby="lb-title"><div class="lb-bar"><p id="lb-title"></p><button type="button">{self.t('close')}</button></div><div class="lb-view" tabindex="0" role="region" aria-labelledby="lb-title"><img alt=""></div></dialog>

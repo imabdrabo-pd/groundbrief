@@ -267,5 +267,21 @@ class Credit(unittest.TestCase):
             self.assertIn(f'<a href="https://imabdrabo.com">{maker}</a>', page)
 
 
+class Tabs(unittest.TestCase):
+    page = (Path(__file__).resolve().parent.parent / "examples/appointment-no-shows.html").read_text(encoding="utf-8")
+
+    def test_every_tab_has_a_section(self):
+        nav = self.page.split('<nav class="toc"')[1].split("</nav>")[0]
+        ids = re.findall(r'href="#([\w-]+)"', nav)
+        self.assertEqual(len(ids), 11)
+        self.assertEqual(ids[0], "summary")
+        for i in ids:
+            self.assertIn(f' id="{i}"', self.page)
+
+    def test_nothing_is_hidden_without_the_script(self):
+        body = self.page.split("<main")[1].split("</main>")[0].split('<nav class="pager"')[0]
+        self.assertNotRegex(body, r"<[^>]*\shidden[\s>=]")
+
+
 if __name__ == "__main__":
     unittest.main()

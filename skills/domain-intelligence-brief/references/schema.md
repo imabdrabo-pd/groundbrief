@@ -46,7 +46,7 @@ Text accepts `**bold**`, `*emphasis*`, `` `code` `` and `[label](https://…)`. 
 
 ## Blocks
 
-Every block has a `type`. All except `heading` and `table` can take a `title`. Any block can be `"internal": true`, which leaves it out of `--public` builds, or `"detail": true`, which folds it. Neighbouring detail blocks share one fold.
+Every block has a `type`. All except `heading` and `table` can take a `title`. Any block can be `"internal": true`, which leaves it out of `--public` builds, or `"detail": true`, which folds it. Neighbouring detail blocks share one fold. Sections open as tabs. A section with five or more titled blocks also gets small tabs named after those titles, so keep titles under five words and give the first block one.
 
 | Type | Fields |
 |---|---|

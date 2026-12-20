@@ -129,7 +129,7 @@ python3 scripts/build_brief.py path/to/brief.json -o path/to/brief.html
 The script checks the content, works out the scores, orders the sections for the role and writes one self-contained file. On Windows use `python` if `python3` is missing.
 
 3. Fix every error. Read each warning and either fix it or be ready to explain it. Never turn a claim into `sourced` just to pass a check.
-4. Open the page if you can. Check it at desktop and phone width, and confirm that every competitor screen is sharp, relevant and in the right order.
+4. Open the page if you can. Each section is a tab, so click through all of them. Check desktop and phone width, and confirm that every competitor screen is sharp, relevant and in the right order.
 
 Do not hand-write the HTML or restyle the output. The layout, contrast and keyboard support are tested as a set. To change the look for a brand, edit the variables at the top of `assets/brief.css` and re-check contrast (4.5:1 for text, 3:1 for controls and chart marks).
 
