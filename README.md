@@ -13,11 +13,14 @@ One HTML file that works offline, with nine sections: domain overview, users, cu
 - **Evidence marks.** Key claims are marked sourced, inferred or needs checking, and the page opens with how many there are of each.
 - **Honest scores.** Competitor scores are calculated from a feature table. A feature nobody could confirm widens the range instead of counting as missing.
 - **An order that fits your role.** Designers start with users, PMs start with the market. Both get every section, with their common blind spot pointed out.
+- **English or Arabic.** You choose one or both. English reads left to right and Arabic right to left, with a switch at the top when you ask for both.
 - **A shareable version.** One option leaves out competitor screenshots and anything marked internal.
 
 ![Weighted scores for four invented products, with a striped part for features that could not be verified](docs/scores.png)
 
-To see a full brief, download [the sample](examples/appointment-no-shows.html) and open it in a browser. Its companies, figures and sources are invented.
+![The same sample brief in Arabic, laid out right to left](docs/preview-ar.png)
+
+To see a full brief, download the sample in [English](examples/appointment-no-shows.html) and [Arabic](examples/appointment-no-shows.ar.html), keep both in one folder and open either in a browser. Their companies, figures and sources are invented.
 
 ## Install
 
@@ -44,11 +47,11 @@ Ask in your own words:
 
 > I'm starting work on appointment reminders for independent dental clinics. Brief me.
 
-Claude confirms the domain, market, product, role and format once, then gets to work. Word and Markdown are available too.
+Claude asks which language you want and confirms the domain, market, product, role and format, all in one message. Then it gets to work. Word and Markdown are available too.
 
 ## Accessibility
 
-The page is built toward WCAG 2.2 AA. Text contrast is at least 4.5:1, and no meaning depends on color alone. It works with a keyboard, reflows at 320px wide, respects reduced motion, supports right-to-left languages and prints cleanly. It has not been through a formal audit or tested with every screen reader. If something gets in your way, please open an issue.
+The page is built toward WCAG 2.2 AA. Text contrast is at least 4.5:1, and no meaning depends on color alone. It works with a keyboard, reflows at 320px wide, respects reduced motion, lays Arabic out right to left and prints cleanly. It has not been through a formal audit or tested with every screen reader. If something gets in your way, please open an issue.
 
 ## Make it yours
 
@@ -58,7 +61,7 @@ Colors are variables at the top of [`assets/brief.css`](skills/domain-intelligen
 python3 -m unittest discover tests
 ```
 
-To rebuild the sample:
+To rebuild a sample:
 
 ```bash
 python3 skills/domain-intelligence-brief/scripts/build_brief.py examples/appointment-no-shows.json

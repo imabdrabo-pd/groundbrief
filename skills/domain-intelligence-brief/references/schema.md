@@ -10,7 +10,7 @@
     "date": "12 March 2026",
     "product": { "name": "Acme", "status": "existing" },
     "lang": "en",
-    "dir": "ltr"
+    "alternate": { "lang": "ar", "href": "brief.ar.html" }
   },
   "summary": { "headline": "…", "points": ["…", "…"] },
   "sources": [
@@ -26,7 +26,9 @@
 - `role` is `designer` or `pm`. The script orders the sections.
 - `product.status` is `existing`, `planned` or `none`. With `none`, leave `name` out.
 - All 9 sections are required, each with at least one block. Found nothing? Use a `callout` with `"tone": "gap"`.
-- Optional in `meta`: `section_titles` (section key to title) and `labels` (translations of fixed words; the keys are in `LABELS` in `scripts/build_brief.py`).
+- `lang` is `en` or `ar`, as the user chose. It sets the direction and the fixed words.
+- `alternate` links to the same brief in the other language. Leave it out when there is only one.
+- Optional in `meta`: `section_titles` (section key to title) and `labels` (your own wording for fixed words; the keys are in `LABELS` in `scripts/build_brief.py`).
 
 ## Claims
 
@@ -59,7 +61,7 @@ Every block has a `type`. All except `heading` and `table` can take a `title`. A
 | `map` | `x` and `y`: `low`, `high` labels; `points`: `name`, `x`, `y` (0 to 100), optional `role` (`today` or `target`); `target_evidence` |
 | `roadmap` | `v1`, `v2`: claims |
 | `screens` | `items`: see below |
-| `swot` | `strengths`, `weaknesses`, `opportunities`, `threats`: claims. Set `"translated": true` if the brief is not in English |
+| `swot` | `strengths`, `weaknesses`, `opportunities`, `threats`: claims. Opportunities start with "We should", or "علينا" in Arabic |
 | `opportunities` | `items`: `title`, `why_now`, `unlocks` |
 | `activities` | `items`: `name`, `why`, `when`, `how` (claims), `outcome` |
 

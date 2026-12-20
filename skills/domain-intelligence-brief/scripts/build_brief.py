@@ -42,7 +42,7 @@ BLIND_SPOT = {"designer": ["business"], "pm": ["users", "current"]}
 EVIDENCE = ("sourced", "inferred", "unverified")
 SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
-# Every fixed word on the page. Override any of them with meta.labels to translate.
+# Every fixed word on the page. meta.labels can override any of them.
 LABELS = {
     "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
     "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
@@ -80,6 +80,63 @@ LABELS = {
     "v1": "V1: reach the target", "v2": "V2: defend it",
 }
 
+SECTION_TITLES_AR = {
+    "overview": "نظرة عامة على المجال",
+    "users": "المستخدمون وطريقة تفكيرهم",
+    "current": "كيف يُنجز العمل اليوم",
+    "workflow": "خريطة سير العمل",
+    "competitors": "تحليل المنافسين",
+    "business": "نموذج العمل والمؤشرات",
+    "market": "حجم السوق والقيود",
+    "swot": "تحليل SWOT والفرص",
+    "next": "ما ينقصنا والخطوات التالية",
+}
+
+LABELS_AR = {
+    "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
+    "market": "السوق", "product": "المنتج", "role": "كُتب لـ", "date": "التاريخ",
+    "designer": "مصمم المنتج", "pm": "مدير المنتج",
+    "blind_spot": "نقطة عمياء شائعة", "blind_spot_designer": "كثيرًا ما يتجاوز المصممون هذا القسم.",
+    "blind_spot_pm": "كثيرًا ما يتجاوز مديرو المنتجات هذا القسم.",
+    "evidence_title": "ما مدى موثوقية هذا الموجز؟",
+    "evidence_note": "لكل معلومة رئيسية علامة توضح ما يمكنك الاعتماد عليه وما يحتاج إلى تحقق.",
+    "sourced": "موثّق", "inferred": "مستنتج", "unverified": "يحتاج إلى تحقق",
+    "sourced_help": "يستند إلى مصدر مذكور.",
+    "inferred_help": "استنتاج من الأدلة، ولم يذكره مصدر صراحةً.",
+    "unverified_help": "محتمل، لكن لم يؤكده أحد بعد.",
+    "sources": "المصادر", "source": "المصدر", "accessed": "تاريخ الاطلاع:",
+    "system": "ما يفعله النظام", "manual": "ما يُنجز يدويًا", "pain": "أين يتعثر",
+    "critical": "لحظة حاسمة", "not_solved": "ما يبقى دون حل",
+    "direct": "مباشر", "indirect": "غير مباشر", "own": "منتجك",
+    "feature": "الميزة", "weight": "الوزن", "core": "أساسية", "important": "مهمة",
+    "advanced": "متقدمة", "full": "كاملة", "partial": "جزئية", "none": "غير متوفرة",
+    "unknown": "غير مؤكدة", "total": "النتيجة المؤكدة",
+    "scores_title": "النتيجة الموزونة", "up_to": "حتى",
+    "scores_note": "وزن الميزة الأساسية 3، والمهمة 2، والمتقدمة 1. الميزة الجزئية تنال نصف وزنها. "
+                   "يوضح الجزء المخطط إلى أي حد قد ترتفع النتيجة لو ثبت وجود كل الميزات غير المؤكدة.",
+    "matrix_title": "مقارنة الميزات", "target": "الهدف", "today": "اليوم",
+    "map_title": "خريطة التموضع", "position": "الموقع",
+    "setup": "الإعداد", "maintenance": "المتابعة",
+    "setup_help": "إنجاز العمل لأول مرة", "maintenance_help": "الحفاظ على صحته بعد ذلك",
+    "takeaway": "ما نستفيده", "enlarge": "تكبير", "close": "إغلاق", "no_screen": "لا تتوفر صورة للشاشة",
+    "screens_note": "صور الشاشات ملك لأصحابها. للاستخدام الداخلي فقط، ولا يجوز نشرها.",
+    "screens_removed": "لا تتضمن هذه النسخة صور الشاشات، وروابط المصادر باقية.",
+    "strengths": "نقاط القوة", "weaknesses": "نقاط الضعف",
+    "opportunities": "الفرص", "threats": "التهديدات",
+    "why_now": "لماذا الآن", "unlocks": "ما يتيحه",
+    "when": "متى", "how": "كيف", "outcome": "ما تخرج به",
+    "gap": "معلومة ناقصة", "insight": "ملاحظة مهمة", "warning": "انتبه",
+    "v1": "الإصدار الأول: بلوغ الهدف", "v2": "الإصدار الثاني: الحفاظ عليه",
+}
+
+# The two supported languages. Direction comes from the language and can't be set apart from it.
+LANGUAGES = {
+    "en": {"dir": "ltr", "name": "English", "labels": LABELS, "titles": SECTION_TITLES,
+           "comma": ", ", "opportunity": ("we should",)},
+    "ar": {"dir": "rtl", "name": "العربية", "labels": LABELS_AR, "titles": SECTION_TITLES_AR,
+           "comma": "، ", "opportunity": ("علينا", "ينبغي أن")},
+}
+
 
 class BriefError(Exception):
     """The brief cannot be built as written."""
@@ -100,6 +157,12 @@ def inline(text):
     out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<em>\1</em>", out)
     return re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', out)
+
+
+def arabic_share(*texts):
+    """Share of the letters that are Arabic, from 0 to 1. None if there are no letters."""
+    letters = [c for t in texts for c in str(t) if c.isalpha()]
+    return sum("\u0600" <= c <= "\u06ff" for c in letters) / len(letters) if letters else None
 
 
 def as_claim(item):
@@ -154,8 +217,23 @@ def validate(brief, base):
             err(f"meta.{key} is missing.")
     if meta.get("role") and meta["role"] not in ORDER:
         err('meta.role must be "designer" or "pm".')
-    if meta.get("dir", "ltr") not in ("ltr", "rtl"):
-        err('meta.dir must be "ltr" or "rtl".')
+    lang = meta.get("lang")
+    if lang not in LANGUAGES:
+        err('meta.lang must be "en" or "ar". Ask the user which one they want.')
+    else:
+        summary = brief.get("summary") or {}
+        texts = [summary.get("headline", "")] + [as_claim(p).get("text", "") for p in summary.get("points") or []]
+        share = arabic_share(*texts)
+        if share is not None and (share > .5) != (lang == "ar"):
+            err(f'meta.lang is "{lang}", but the summary is written in another language. Make them match.')
+        if meta.get("dir", LANGUAGES[lang]["dir"]) != LANGUAGES[lang]["dir"]:
+            err("Remove meta.dir. The direction follows meta.lang.")
+    other = meta.get("alternate")
+    if other is not None:
+        if other.get("lang") not in LANGUAGES or other.get("lang") == lang:
+            err("meta.alternate.lang must be the other language.")
+        if not (safe_url(other.get("href")) or re.fullmatch(r"[\w-][\w.-]*\.html", str(other.get("href") or ""))):
+            err("meta.alternate.href must be an .html file name in the same folder, or a web address.")
     product = meta.get("product") or {}
     status = product.get("status")
     if status not in ("existing", "planned", "none"):
@@ -226,7 +304,7 @@ def validate(brief, base):
                     if item.get(field) in (None, "", []):
                         err(f"{where}.items[{j}]: missing {field}.")
             walk(block, where)
-            check_block(kind, block, where, status, product.get("name"), base, err, warn)
+            check_block(kind, block, where, status, lang, base, err, warn)
 
     for kind, why in (("workflow", "the workflow map"), ("mechanics", "how competitors do it"),
                       ("scorecard", "the weighted score"), ("map", "the positioning map"),
@@ -238,7 +316,7 @@ def validate(brief, base):
     return errors, warnings
 
 
-def check_block(kind, block, where, status, own_name, base, err, warn):
+def check_block(kind, block, where, status, lang, base, err, warn):
     if kind == "table":
         for j, row in enumerate(block["rows"]):
             if len(row) != len(block["columns"]):
@@ -327,8 +405,9 @@ def check_block(kind, block, where, status, own_name, base, err, warn):
             err(f"{where}: with no product there is no internal side. Keep opportunities and threats only.")
         for item in block["opportunities"]:
             text = as_claim(item).get("text", "")
-            if not text.lower().startswith("we should") and not block.get("translated"):
-                warn(f'{where}: opportunity should start with "We should": "{text[:50]}"')
+            starts = LANGUAGES.get(lang, LANGUAGES["en"])["opportunity"]
+            if not text.lower().startswith(starts):
+                warn(f'{where}: opportunity should start with "{starts[0]}": "{text[:50]}"')
 
 
 # ----------------------------------------------------------------- rendering
@@ -337,7 +416,8 @@ class Renderer:
     def __init__(self, brief, base, public=False):
         self.brief, self.base, self.public = brief, base, public
         self.meta = brief["meta"]
-        self.labels = {**LABELS, **(self.meta.get("labels") or {})}
+        self.lang = LANGUAGES[self.meta["lang"]]
+        self.labels = {**self.lang["labels"], **(self.meta.get("labels") or {})}
         self.numbers = {s["id"]: i for i, s in enumerate(brief.get("sources") or [], 1)}
         self.counts = dict.fromkeys(EVIDENCE, 0)
 
@@ -491,7 +571,7 @@ class Renderer:
             dots += f'<span class="dot dot-{role}" style="left:{p["x"]}%;bottom:{p["y"]}%">{n}</span>'
             chip = f' <span class="chip chip-own">{self.t(role)}</span>' if role != "other" else ""
             keys += (f'<li><span class="dot dot-{role}" aria-hidden="true">{n}</span><span><strong>{esc(p["name"])}</strong>{chip}'
-                     f'<small>{esc(side(p["x"], x))}, {esc(side(p["y"], y))}</small></span></li>')
+                     f'<small>{esc(side(p["x"], x))}{self.lang["comma"]}{esc(side(p["y"], y))}</small></span></li>')
         note = (f'<p>{inline(b["target_evidence"])}{self.marks(b)}</p>' if b.get("target_evidence") else "")
         return (f'<h3>{inline(b.get("title") or self.labels["map_title"])}</h3><div class="map">'
                 f'<div class="plot-wrap" aria-hidden="true" dir="ltr"><span class="ax ax-top">{esc(y["high"])}</span>'
@@ -557,7 +637,7 @@ class Renderer:
 
     def page(self):
         meta, role = self.meta, self.meta["role"]
-        titles = {**SECTION_TITLES, **(meta.get("section_titles") or {})}
+        titles = {**self.lang["titles"], **(meta.get("section_titles") or {})}
         summary = self.brief["summary"]
         marks = self.marks(summary)
         headline_marks = f'<p class="headline-marks">{marks}</p>' if marks else ""
@@ -578,7 +658,7 @@ class Renderer:
             items = ""
             for n, s in enumerate(sources, 1):
                 name = f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if s.get("url") else esc(s["title"])
-                extra = ", ".join(esc(s[k]) for k in ("publisher", "date") if s.get(k))
+                extra = self.lang["comma"].join(esc(s[k]) for k in ("publisher", "date") if s.get(k))
                 accessed = f'{self.t("accessed")} {esc(s["accessed"])}' if s.get("accessed") else ""
                 tail = ". ".join(x for x in (extra, accessed) if x)
                 items += f'<li id="source-{n}" tabindex="-1">{name}{". " + tail if tail else ""}</li>'
@@ -592,6 +672,12 @@ class Renderer:
         facts_html = "".join(f"<div><dt>{self.t(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in facts)
         subtitle = f'<p class="sub">{inline(meta["subtitle"])}</p>' if meta.get("subtitle") else ""
 
+        switch = ""
+        if meta.get("alternate"):
+            other = meta["alternate"]
+            switch = (f'<p class="switch"><a href="{esc(other["href"])}" lang="{other["lang"]}" hreflang="{other["lang"]}">'
+                      f'{LANGUAGES[other["lang"]]["name"]}</a></p>')
+
         total = sum(self.counts.values())
         meter = ""
         if total:
@@ -603,7 +689,7 @@ class Renderer:
         css = (ASSETS / "brief.css").read_text("utf-8")
         js = (ASSETS / "brief.js").read_text("utf-8")
         return f"""<!DOCTYPE html>
-<html lang="{esc(meta.get('lang', 'en'))}" dir="{esc(meta.get('dir', 'ltr'))}">
+<html lang="{meta['lang']}" dir="{self.lang['dir']}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -613,7 +699,7 @@ class Renderer:
 </head>
 <body>
 <a class="skip" href="#main">{self.t('skip')}</a>
-<header class="hero"><div class="wrap"><h1>{esc(meta['title'])}</h1>{subtitle}<dl class="facts">{facts_html}</dl></div></header>
+<header class="hero"><div class="wrap">{switch}<h1>{esc(meta['title'])}</h1>{subtitle}<dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
 <nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
 <main id="main" tabindex="-1">{summary_html}{meter}{body}</main>

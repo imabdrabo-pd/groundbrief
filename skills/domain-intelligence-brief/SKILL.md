@@ -26,11 +26,14 @@ Ask once, in one message. Fill in your best guess for each line so the user only
 > - **Market:** [industry, geography, segment]
 > - **Your product:** [name], which is [live / planned / there isn't one]
 > - **Your role:** [Designer / PM]
+> - **Language:** English, Arabic or both?
 > - **Format:** HTML page (or Word, or Markdown)
 >
 > Optional, and it makes the next steps sharper: what stage are you at, what research do you already have, and what is your biggest unknown?
 
-Wait for the answer, with two exceptions. If the user already gave every line, or told you to go ahead without questions, state your assumptions in one line and start. If nobody can answer (a scheduled or automated run), do the same and record the assumptions in the brief.
+**The language is the user's choice. Always ask for it.** Do not assume it from the language they write in or from the market. Write the whole brief in the chosen language.
+
+Wait for the answer, with two exceptions. If the user already gave every line, or told you to go ahead without questions, state your assumptions in one line and start, using the language of their message. If nobody can answer (a scheduled or automated run), do the same and record the assumptions in the brief.
 
 Do not ask again later. If the optional line goes unanswered, assume "just starting, no research yet" and say so in the last section.
 
@@ -101,7 +104,8 @@ Open with a summary: one headline the reader could repeat in a meeting, then 3 t
 - If a sentence would be true in any market, rewrite it for this one.
 - Write opportunities as "We should…". Write threats as what could hurt us and how we would respond.
 - "No competitor does this" means no competitor you checked. Say how many you checked.
-- Use plain words and short sentences. Write in the user's language.
+- Use plain words and short sentences.
+- In Arabic, write simple Modern Standard Arabic as a native speaker would, not a word-for-word translation. Keep product names as their makers write them, and use the same term for the same thing throughout.
 
 ## Step 4: Build and deliver
 
@@ -121,7 +125,9 @@ The script checks the content, works out the scores, orders the sections for the
 
 Do not hand-write the HTML or restyle the output. The layout, contrast and keyboard support are tested as a set. To change the look for a brand, edit the variables at the top of `assets/brief.css` and re-check contrast (4.5:1 for text, 3:1 for controls and chart marks).
 
-**For a language other than English** set `meta.lang`, set `meta.dir` to `rtl` where needed, and translate the fixed words with `meta.labels` and `meta.section_titles`.
+**Language.** Set `meta.lang` to `en` or `ar`. Fixed words and direction follow from it: English reads left to right, Arabic right to left. The build stops if the text and the language don't match.
+
+**Both languages.** Finish and check one version first. Then write the second with the same evidence, sources and scores, so the two never disagree. Name them `brief.en.json` and `brief.ar.json`, and point each at the other with `meta.alternate`. Every page then has a switch at the top. Keep the two HTML files in the same folder and deliver them together.
 
 **Sharing outside the team?** Build with `--public`. It leaves out screenshots, which belong to their owners, and any block marked `"internal": true`. Mark every block that holds customer numbers, revenue or private product details as internal. Summary text is never removed, so keep private facts out of it.
 

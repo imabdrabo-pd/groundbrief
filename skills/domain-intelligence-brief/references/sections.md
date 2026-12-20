@@ -69,7 +69,7 @@ See `competitors.md`.
 
 - Strengths and weaknesses are internal, about the user's product or team. Opportunities and threats are external.
 - With no product, leave strengths and weaknesses out.
-- Start opportunities with "We should". The reason comes from outside: a gap, a shift, an unmet need.
+- Start opportunities with "We should" ("علينا" in Arabic). The reason comes from outside: a gap, a shift, an unmet need.
 - Write threats as the risk plus the response: "If [competitor] bundles this for free, our add-on price falls away, so we should…"
 - Then 2 to 4 opportunities in an `opportunities` block, each with why now and what it unlocks. Order them by strength of evidence.
 

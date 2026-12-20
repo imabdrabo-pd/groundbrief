@@ -6,7 +6,8 @@
     "role": "designer",
     "date": "December 2026",
     "product": { "name": "Brightbook", "status": "existing" },
-    "lang": "en"
+    "lang": "en",
+    "alternate": { "lang": "ar", "href": "appointment-no-shows.ar.html" }
   },
   "summary": {
     "headline": "Clinics already send reminders. What they lack is a way to refill the slot when someone cancels.",

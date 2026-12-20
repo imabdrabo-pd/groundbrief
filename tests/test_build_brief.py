@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "skills/domain-intelligence-brief/scripts"))
 import build_brief as bb  # noqa: E402
 
 EXAMPLE = json.loads((ROOT / "examples/appointment-no-shows.json").read_text("utf-8"))
+ARABIC = json.loads((ROOT / "examples/appointment-no-shows.ar.json").read_text("utf-8"))
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 VOID = {"meta", "img", "br", "hr", "input", "link"}
@@ -131,6 +132,34 @@ class Validation(Base):
             self.assertIn("Error:", err.getvalue())
 
 
+class Languages(Base):
+    def test_language_must_be_chosen(self):
+        del self.brief["meta"]["lang"]
+        self.assertError('meta.lang must be "en" or "ar"')
+
+    def test_text_must_match_the_language(self):
+        self.brief["meta"].update(lang="ar", alternate=None)
+        self.assertError("written in another language")
+
+    def test_direction_cannot_contradict_the_language(self):
+        self.brief["meta"]["dir"] = "rtl"
+        self.assertError("direction follows meta.lang")
+
+    def test_every_fixed_word_is_translated(self):
+        self.assertEqual(set(bb.LABELS), set(bb.LABELS_AR))
+        self.assertEqual(set(bb.SECTION_TITLES), set(bb.SECTION_TITLES_AR))
+
+    def test_both_samples_agree(self):
+        self.assertEqual(bb.validate(ARABIC, self.dir), ([], []))
+
+        def facts(brief):
+            card = next(b for b in brief["sections"]["competitors"] if b["type"] == "scorecard")
+            page = bb.Renderer(brief, self.dir)
+            page.page()
+            return bb.compute_scores(card), page.counts, [s["id"] for s in brief["sources"]]
+        self.assertEqual(facts(ARABIC), facts(EXAMPLE))
+
+
 class Rendering(Base):
     def test_structure(self):
         page = Page(self.render())
@@ -179,11 +208,18 @@ class Rendering(Base):
         self.assertNotIn("SECRET", out)
         self.assertNotIn("data:image", out)
 
-    def test_translation(self):
-        self.brief["meta"].update(lang="ar", dir="rtl", labels={"contents": "المحتويات"})
+    def test_arabic_page_is_rtl_and_links_back(self):
+        out = self.render()
+        self.assertIn('<html lang="en" dir="ltr">', out)
+        self.assertIn('href="appointment-no-shows.ar.html" lang="ar"', out)
+        self.brief = copy.deepcopy(ARABIC)
         out = self.render()
         self.assertIn('<html lang="ar" dir="rtl">', out)
-        self.assertIn("المحتويات", out)
+        self.assertIn('href="appointment-no-shows.html" lang="en"', out)
+        for text in (*bb.SECTION_TITLES_AR.values(), bb.LABELS_AR["contents"]):
+            self.assertIn(text, out)
+        for text in (*bb.SECTION_TITLES.values(), "Contents", "Sourced", "Where it breaks"):
+            self.assertNotIn(text, out)
 
 
 class Contrast(unittest.TestCase):

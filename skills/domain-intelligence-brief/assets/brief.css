@@ -27,7 +27,15 @@ main:focus, .sources li:focus { outline: none; }
 /* Header */
 .hero { background: var(--ink); color: #e6e6e6; padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(1.75rem, 4vw, 3rem); }
 .hero h1 { color: #fff; font-size: clamp(2.25rem, 6.2vw, 4.75rem); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; max-width: 17ch; }
-[dir=rtl] .hero h1, [dir=rtl] h2 { letter-spacing: 0; line-height: 1.3; }
+.switch { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+.switch a { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem 1.25rem; border: 1px solid #a5a5a5; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.switch a:hover { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.hero :focus-visible { outline-color: var(--lime); box-shadow: none; }
+/* Arabic letters join, so spacing between them breaks words. The script also needs taller lines and has no italics. */
+:lang(ar), :lang(ar) * { letter-spacing: 0 !important; }
+:lang(ar) :is(.hero h1, h2, h3, h4, h5) { line-height: 1.35; }
+:lang(ar) .num { line-height: 1.4; }
+:lang(ar) em { font-style: normal; font-weight: 600; color: var(--ink); }
 .hero .sub { font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.5; max-width: 46ch; margin-top: 1.25rem; }
 .hero strong, .hero a { color: #fff; }
 .facts { display: flex; flex-wrap: wrap; gap: 1.25rem 3rem; margin-top: clamp(2rem, 5vw, 3.5rem); padding-top: 1.25rem; border-top: 1px solid #767676; }
@@ -48,7 +56,6 @@ main:focus, .sources li:focus { outline: none; }
 /* Opening */
 .summary h2, .evidence h2 { font-size: 1.125rem; }
 .summary .headline { font-size: clamp(1.375rem, 2.8vw, 1.875rem); line-height: 1.35; color: var(--ink); font-weight: 600; letter-spacing: -.012em; margin: .75rem 0 1.25rem; max-width: 36ch; }
-[dir=rtl] .headline { letter-spacing: 0; }
 .evidence { margin-top: 2.5rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .meter { display: flex; gap: 3px; height: 1.25rem; margin: 1.25rem 0; }
 .meter i { border-radius: 3px; border: 1.5px solid var(--ink); min-width: .5rem; flex-basis: 0; }
@@ -179,10 +186,13 @@ dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
 .plot { position: relative; aspect-ratio: 1.15; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(var(--edge), var(--edge)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat, var(--card); }
 .ax { display: block; text-align: center; font-size: .875rem; color: var(--muted); padding-block: .4rem; }
 .ax-x { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); }
-.ax-x span:first-child::before { content: "\2190\00a0"; }
-.ax-x span:last-child::after { content: "\00a0\2192"; }
-.ax-top::before { content: "\2191\00a0"; }
-.ax-bottom::before { content: "\2193\00a0"; }
+/* Arrows are separate flex items, so Arabic labels can't move them to the wrong side. */
+.ax-top, .ax-bottom { display: flex; justify-content: center; gap: .4rem; }
+.ax-x span { display: inline-flex; gap: .4rem; }
+.ax-x span:first-child::before { content: "\2190"; }
+.ax-x span:last-child::after { content: "\2192"; }
+.ax-top::before { content: "\2191"; }
+.ax-bottom::before { content: "\2193"; }
 .dot { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--body); color: #fff; font-weight: 700; font-size: .875rem; border: 2px solid var(--body); }
 .plot .dot { position: absolute; transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--card); }
 .dot-today { background: var(--lime); color: var(--ink); border-color: var(--ink); }
@@ -240,7 +250,7 @@ dt { font-weight: 600; color: var(--ink); font-size: .9375rem; }
 @media print {
   @page { margin: 16mm; }
   body { background: #fff; font-size: 10.5pt; }
-  .toc, .skip, .lightbox, .shot-label { display: none; }
+  .toc, .skip, .lightbox, .shot-label, .switch { display: none; }
   .layout { display: block; padding-block: 1.5rem 0; }
   .hero, .sec-n, .callout, .bar i, .meter i, .dot, .ev::before, .sc::before, .blind, .chip, .flag, .matrix .group th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sec { margin-top: 2rem; }
