@@ -30,7 +30,7 @@ To see a full brief, download the sample in [English](examples/appointment-no-sh
 **Claude Code**
 
 ```
-/plugin marketplace add imabdrabo-pd/domain-intelligence-brief
+/plugin marketplace add imabdrabo-pd/Domain-Features-Context-Brief
 /plugin install domain-intelligence-brief@abdrabo-skills
 ```
 
