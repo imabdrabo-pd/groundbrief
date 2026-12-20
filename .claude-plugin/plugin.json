@@ -1,0 +1,10 @@
+{
+  "name": "domain-intelligence-brief",
+  "version": "2.0.0",
+  "description": "Research a product domain and build an accessible, evidence-marked brief for designers and product managers.",
+  "author": { "name": "Mahmoud Abdrabo", "url": "https://github.com/imabdrabo-pd" },
+  "homepage": "https://github.com/imabdrabo-pd/domain-intelligence-brief",
+  "repository": "https://github.com/imabdrabo-pd/domain-intelligence-brief",
+  "license": "MIT",
+  "keywords": ["product-design", "product-management", "ux-research", "discovery", "competitive-analysis"]
+}

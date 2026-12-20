@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "title": "Appointment no-shows",
+    "subtitle": "A sample brief. The companies, figures and sources are invented to show the format, so do not use them as research.",
+    "market": "Independent dental clinics",
+    "role": "designer",
+    "date": "December 2026",
+    "product": { "name": "Brightbook", "status": "existing" },
+    "lang": "en"
+  },
+  "summary": {
+    "headline": "Clinics already send reminders. What they lack is a way to refill the slot when someone cancels.",
+    "evidence": "inferred",
+    "sources": ["s1", "s3"],
+    "points": [
+      "Receptionists spend the first hour of the day calling patients one by one, then keep a paper list for last-minute gaps.",
+      "All three clinic products we checked send reminders. None offers a freed slot to waiting patients without manual work.",
+      "Refilling matters more to the owner than reminding, because an empty chair still costs staff time.",
+      "The biggest unknown is whether patients will accept an offer at short notice. Test that before designing the screen."
+    ]
+  },
+  "sources": [
+    { "id": "s1", "title": "Front desk diary study, 12 clinics", "publisher": "Fictional Dental Association", "date": "2026" },
+    { "id": "s2", "title": "Clinic census", "publisher": "Fictional Health Statistics Office", "date": "2025" },
+    { "id": "s3", "title": "Slotwise help center: waiting lists", "publisher": "Slotwise (fictional)", "date": "2026", "url": "https://example.com/slotwise/waiting-lists", "accessed": "1 December 2026" },
+    { "id": "s4", "title": "Dentaflow help center: reminders", "publisher": "Dentaflow (fictional)", "date": "2026", "url": "https://example.com/dentaflow/reminders", "accessed": "1 December 2026" },
+    { "id": "s5", "title": "Guidance on health messages to patients", "publisher": "Fictional Data Protection Authority", "date": "2024", "url": "https://example.com/guidance", "accessed": "2 December 2026" }
+  ],
+  "sections": {
+    "overview": [
+      { "type": "text", "body": "A no-show is a booked visit where the patient neither attends nor cancels in time for the slot to be used. Managing them covers three jobs: preventing them, finding out early, and refilling the gap.\n\nMost products treat the first job as the whole domain. Clinics feel the third one most.", "evidence": "inferred", "sources": ["s1"] },
+      { "type": "steps", "title": "A typical day at the front desk", "items": [
+        "8:15. The receptionist prints today's list and marks who has not confirmed.",
+        { "text": "8:30. They call each unconfirmed patient between arrivals.", "evidence": "sourced", "sources": ["s1"] },
+        "10:40. A patient cancels for 11:30. The receptionist opens a paper notebook of people who wanted an earlier visit.",
+        "10:45. They call down the notebook until someone says yes, or the slot passes."
+      ] },
+      { "type": "table", "caption": "What separates great from weak", "columns": ["Job", "Weak", "Great"], "rows": [
+        ["Remind", "One message, the same for everyone", "Timing and channel suit the patient, and a reply updates the calendar"],
+        ["Find out early", "The patient must call to cancel", "Cancelling takes one tap, so the clinic learns sooner"],
+        ["Refill", "A notebook and phone calls", "The slot is offered to patients who fit it, in order"]
+      ] },
+      { "type": "list", "title": "Wrong assumptions to leave behind", "items": [
+        "**\"Patients forget.\"** Some do. Others are anxious or can't pay, and a reminder fixes neither.",
+        "**\"More reminders are better.\"** Past a point, patients mute the clinic.",
+        "**\"Easy cancelling causes more gaps.\"** An early cancellation can be refilled. A silent no-show can't."
+      ] }
+    ],
+    "users": [
+      { "type": "table", "caption": "User segments", "columns": ["Segment", "Profile", "Key need", "Key pain"], "rows": [
+        ["Solo receptionist", "One person at the desk, 1 or 2 dentists", "Fill gaps without leaving the desk", "Calls get interrupted by arrivals"],
+        ["Front desk team", "3 or more people, shared calendar", "Know who already called whom", "Two people call the same patient"],
+        ["Owner-dentist", "Treats patients and runs the business", "A full day with no surprises", "Learns about gaps when they happen"]
+      ] },
+      { "type": "text", "title": "How they talk about it", "body": "Receptionists say *gap* or *hole*, never \"no-show rate\". A **confirmed** patient is one who spoke to a person. A delivered text message does not count, so a green \"confirmed\" badge based on delivery alone would lose their trust.", "evidence": "sourced", "sources": ["s1"] },
+      { "type": "list", "title": "Where it hurts", "items": [
+        "At 10:40 they see a gap at 11:30 and a notebook of 30 names, with no clue who can come in 50 minutes.",
+        "After a call they write \"left voicemail\" on paper, so the next shift starts again from zero."
+      ] }
+    ],
+    "current": [
+      { "type": "text", "title": "The real job", "body": "\"Keep the chair full today, without upsetting anyone.\" Reminders are one means to that end." },
+      { "type": "callout", "tone": "insight", "title": "The workaround is a paper notebook", "body": "Receptionists keep a handwritten list of patients who want an earlier visit, because the calendar can't store \"would come sooner\" next to a booking. They call it top to bottom, so the same few people get every offer.", "evidence": "sourced", "sources": ["s1"] },
+      { "type": "list", "title": "What breaks", "items": [
+        "The notebook lives at the desk. Nobody else can use it.",
+        "It does not say how long a treatment takes, so a 20 minute gap gets offered to a 60 minute patient.",
+        { "text": "When the desk is busy, the gap is simply left empty.", "evidence": "unverified" }
+      ] }
+    ],
+    "workflow": [
+      { "type": "workflow", "steps": [
+        { "who": "Receptionist", "action": "Books the visit and asks for a phone number.", "system": "Saves the booking.", "manual": "Writes \"wants sooner\" in the notebook.", "pain": "The wish for an earlier visit is stored outside the system." },
+        { "who": "Patient", "action": "Gets a reminder two days before.", "system": "Sends one text message.", "pain": "There is no way to answer it." },
+        { "who": "Patient", "action": "Realizes they can't come, and decides whether to tell the clinic.", "critical": true, "manual": "Has to call during opening hours.", "pain": "Calling feels awkward, so some say nothing.", "evidence": "inferred", "sources": ["s1"] },
+        { "who": "Receptionist", "action": "Sees the gap and looks for someone to fill it.", "critical": true, "manual": "Calls down the notebook.", "pain": "Finding a match takes longer than the gap lasts." },
+        { "who": "Owner-dentist", "action": "Reviews the week and asks why Thursday was slow.", "system": "Reports visits completed.", "pain": "The report does not show gaps or their causes." }
+      ], "unsolved": "Nobody learns why a patient did not come, so the clinic can't tell fear, cost and forgetting apart." }
+    ],
+    "competitors": [
+      { "type": "mechanics", "title": "How they do it", "items": [
+        { "name": "Slotwise", "kind": "direct", "summary": "Waiting list first", "steps": ["The receptionist adds a patient to the waiting list with a treatment length.", "When a visit is cancelled, the system shows patients who fit the gap.", "The receptionist picks one and sends the offer by hand."], "unsolved": "One offer at a time. If nobody answers, the receptionist has to notice and try again.", "evidence": "sourced", "sources": ["s3"] },
+        { "name": "Dentaflow", "kind": "direct", "summary": "Reminders first", "steps": ["The manager sets up to three reminders.", "The patient replies YES or NO.", "The system updates the calendar color."], "unsolved": "A NO turns the slot red. Nothing helps to fill it.", "evidence": "sourced", "sources": ["s4"] },
+        { "name": "Clinic One", "kind": "direct", "summary": "All-in-one suite", "steps": ["The receptionist opens the day view and selects unconfirmed visits.", "They send one message to all of them.", "They update each visit by hand after a reply."], "unsolved": "Replies arrive in a separate inbox.", "evidence": "unverified" },
+        { "name": "TableTurn", "kind": "indirect", "summary": "Restaurant bookings, same pattern", "steps": ["A guest joins the waiting list for a time window.", "When a table opens, every match gets a message.", "The first to accept gets it, and the rest are told it has gone."], "unsolved": "First come, first served rewards fast thumbs. That may feel unfair in health care.", "evidence": "unverified" }
+      ] },
+      { "type": "scorecard", "products": ["Brightbook", "Slotwise", "Dentaflow", "Clinic One"], "own": "Brightbook", "features": [
+        { "name": "Automatic reminders", "category": "Remind", "weight": 3, "scores": { "Brightbook": "full", "Slotwise": "full", "Dentaflow": "full", "Clinic One": "partial" } },
+        { "name": "Reply updates the calendar", "category": "Remind", "weight": 3, "scores": { "Brightbook": "none", "Slotwise": "full", "Dentaflow": "full", "Clinic One": "none" } },
+        { "name": "Channel per patient", "category": "Remind", "weight": 2, "scores": { "Brightbook": "none", "Slotwise": "unknown", "Dentaflow": "full", "Clinic One": "partial" } },
+        { "name": "Cancel or move in one tap", "category": "Find out early", "weight": 3, "scores": { "Brightbook": "none", "Slotwise": "partial", "Dentaflow": "partial", "Clinic One": "unknown" } },
+        { "name": "Shared call log", "category": "Find out early", "weight": 2, "scores": { "Brightbook": "partial", "Slotwise": "none", "Dentaflow": "none", "Clinic One": "full" } },
+        { "name": "Deposit at booking", "category": "Find out early", "weight": 1, "scores": { "Brightbook": "none", "Slotwise": "unknown", "Dentaflow": "none", "Clinic One": "full" } },
+        { "name": "Waiting list in the calendar", "category": "Refill", "weight": 3, "scores": { "Brightbook": "none", "Slotwise": "full", "Dentaflow": "none", "Clinic One": "unknown" } },
+        { "name": "Matches by treatment length", "category": "Refill", "weight": 2, "scores": { "Brightbook": "none", "Slotwise": "full", "Dentaflow": "none", "Clinic One": "none" } },
+        { "name": "Sends offers automatically", "category": "Refill", "weight": 2, "scores": { "Brightbook": "none", "Slotwise": "none", "Dentaflow": "none", "Clinic One": "none" } },
+        { "name": "Reports gaps and causes", "category": "Learn", "weight": 1, "scores": { "Brightbook": "none", "Slotwise": "partial", "Dentaflow": "none", "Clinic One": "partial" } }
+      ] },
+      { "type": "map", "x": { "low": "Manual", "high": "Automatic" }, "y": { "low": "Only reminds", "high": "Refills gaps" }, "points": [
+        { "name": "Brightbook", "x": 30, "y": 14, "role": "today" },
+        { "name": "Slotwise", "x": 36, "y": 78 },
+        { "name": "Dentaflow", "x": 76, "y": 20 },
+        { "name": "Clinic One", "x": 16, "y": 34 },
+        { "name": "Brightbook V1", "x": 72, "y": 82, "role": "target" }
+      ], "target_evidence": "The notebook shows that clinics want to refill gaps. Whether patients accept automatic offers is still unproven.", "evidence": "inferred", "sources": ["s1"] },
+      { "type": "roadmap", "title": "What it takes to get there", "v1": ["A waiting list inside the calendar, with treatment length", "Offers sent in order, with a time limit", "A reply that updates the booking"], "v2": ["Each patient's preferred channel", "A weekly view of gaps and their causes"] },
+      { "type": "screens", "title": "Screens", "items": [
+        { "title": "Adding a patient to the waiting list", "competitor": "Slotwise", "kind": "direct", "job": "setup", "missing_reason": "This product is invented for the sample, so there is nothing to capture.", "shows": "Treatment length is asked when the patient joins the list.", "takeaway": "We should fill it in from the booking.", "url": "https://example.com/slotwise/waiting-lists" },
+        { "title": "Handling a cancelled visit", "competitor": "Dentaflow", "kind": "direct", "job": "maintenance", "missing_reason": "This product is invented for the sample, so there is nothing to capture.", "shows": "The slot turns red and stays on the calendar.", "takeaway": "Avoid showing a problem without the next action." }
+      ] },
+      { "type": "text", "title": "What it adds up to", "body": "Automatic reminders are the minimum. Of the three clinic products we checked, none sends offers for a freed slot by itself. Winning means a receptionist sees a gap and, a few minutes later, sees it filled, without making a call.", "evidence": "inferred", "sources": ["s3", "s4"] }
+    ],
+    "business": [
+      { "type": "callout", "tone": "insight", "title": "An empty chair costs almost as much as a full one", "body": "Staff, rent and equipment are paid either way. A refilled slot is close to pure margin, which makes it easier to sell than a better reminder.", "evidence": "inferred", "sources": ["s1"] },
+      { "type": "table", "caption": "Design decisions and the metric they move", "columns": ["Decision", "Metric", "Expected effect"], "rows": [
+        ["Cancel in one tap", "Hours of notice before a gap", "Up. Total cancellations may rise too, so watch both."],
+        ["Offer slots automatically", "Share of freed slots refilled", "Up"],
+        ["Ask for a deposit", "Completed bookings", "May go down. Test it with new patients only."]
+      ] },
+      { "type": "list", "title": "How we would know it worked", "items": ["**Success:** the share of freed slots refilled the same day.", "**Must not get worse:** the share of patients who opt out of messages."] }
+    ],
+    "market": [
+      { "type": "stats", "items": [
+        { "value": "4,200", "label": "independent clinics in the market", "evidence": "sourced", "sources": ["s2"] },
+        { "value": "61%", "label": "already use some booking software", "evidence": "sourced", "sources": ["s2"] },
+        { "value": "9 of 12", "label": "observed clinics keep a paper waiting list", "evidence": "sourced", "sources": ["s1"] }
+      ] },
+      { "type": "callout", "tone": "warning", "title": "Messages can reveal health information", "body": "Naming the treatment in a text message may expose private health details on a locked screen. Offers should give the time and the clinic, and nothing else.", "evidence": "sourced", "sources": ["s5"] },
+      { "type": "callout", "tone": "gap", "title": "No reliable no-show rate for this segment", "body": "The figures we found come from vendors, with no method given. Ask 10 customers for three months of calendar data." }
+    ],
+    "swot": [
+      { "type": "swot",
+        "strengths": ["The calendar is already open on the front desk all day.", "Treatment length is stored with each booking."],
+        "weaknesses": ["Patients can't reply to our reminders.", "We hold no waiting list data."],
+        "opportunities": [ { "text": "We should offer freed slots automatically, because none of the three clinic products we checked does.", "evidence": "inferred", "sources": ["s3", "s4"] }, "We should make the paper notebook digital first, because clinics already understand it." ],
+        "threats": [ "Slotwise is one step from automatic offers, so we should ship a narrow version early.", "Tighter consent rules could limit messages, so we should record consent from day one." ] },
+      { "type": "opportunities", "title": "Where to place the bet", "items": [
+        { "title": "Offer freed slots in order, with a time limit", "why_now": "Waiting lists exist on paper, and no clinic product we checked automates them.", "unlocks": "Gaps get filled while the receptionist keeps working.", "evidence": "inferred", "sources": ["s1", "s3"] },
+        { "title": "Let patients cancel in one tap", "why_now": "Patients who feel awkward about calling say nothing.", "unlocks": "Earlier notice, which leaves time to refill the slot.", "evidence": "unverified" }
+      ] }
+    ],
+    "next": [
+      { "type": "table", "caption": "What we still don't know", "columns": ["Question", "Who can answer it"], "rows": [
+        ["Will patients accept a slot with two hours' notice?", "Patients on a waiting list today"],
+        ["How often does the desk give up on a gap?", "Observation at 2 clinics"],
+        ["Does Clinic One have a waiting list?", "Two current Clinic One users"]
+      ] },
+      { "type": "activities", "title": "Do these next", "items": [
+        { "name": "Sit at two front desks for a morning", "why": "See how gaps are really filled, and how often they are not.", "when": "This week, before any screens", "how": ["Arrive before opening, on the busiest day.", "Agree with the clinic on what you may note about patients.", "Write down each gap, what was tried, and how long it took."], "outcome": "A real count of gaps, attempts and refills." },
+        { "name": "Run the offer by hand", "why": "Test the riskiest assumption without building anything.", "when": "Right after the visits", "how": ["Ask one clinic to text offers from its notebook for two weeks.", "Record who accepts, and how quickly."], "outcome": "Evidence on whether short-notice offers work." }
+      ] },
+      { "type": "list", "title": "Questions for the front desk", "items": ["\"Walk me through the last cancellation you had.\"", "\"Can you show me how you track who wants an earlier visit?\"", "\"What have you tried to make this easier? What happened?\""] },
+      { "type": "list", "title": "Ready to design?", "items": [
+        "Today, the receptionist calls down a paper notebook several times a week, because the calendar has no waiting list.",
+        "It costs them **[time per gap: not measured yet]**.",
+        "They call it a *gap*. To them, done means the chair is full.",
+        "We are least sure that patients accept short notice. We will test it by running offers by hand."
+      ] }
+    ]
+  }
+}

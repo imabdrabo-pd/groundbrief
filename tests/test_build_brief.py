@@ -1,0 +1,212 @@
+"""Run with: python3 -m unittest discover tests"""
+import base64
+import contextlib
+import copy
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "skills/domain-intelligence-brief/scripts"))
+import build_brief as bb  # noqa: E402
+
+EXAMPLE = json.loads((ROOT / "examples/appointment-no-shows.json").read_text("utf-8"))
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+VOID = {"meta", "img", "br", "hr", "input", "link"}
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.stack, self.ids, self.hrefs, self.problems = [], [], [], []
+        self.headings, self.images = [], []
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.append(attrs["id"])
+        if tag == "a":
+            self.hrefs.append(attrs["href"])
+        if tag == "img":
+            self.images.append(attrs)
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings.append(int(tag[1]))
+        if tag not in VOID:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if not self.stack or self.stack.pop() != tag:
+            self.problems.append(tag)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.brief = copy.deepcopy(EXAMPLE)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def errors(self):
+        return bb.validate(self.brief, self.dir)[0]
+
+    def render(self, public=False):
+        self.assertEqual(self.errors(), [])
+        return bb.Renderer(self.brief, self.dir, public).page()
+
+    def find(self, kind):
+        return next(b for s in self.brief["sections"].values() for b in s if b["type"] == kind)
+
+    def assertError(self, text):
+        self.assertTrue(any(text in e for e in self.errors()), self.errors())
+
+
+class Scores(Base):
+    def test_unknown_widens_the_range_instead_of_counting_as_absent(self):
+        block = {"products": ["A", "B"], "features": [
+            {"weight": 3, "scores": {"A": "full", "B": "none"}},
+            {"weight": 2, "scores": {"A": "partial", "B": "full"}},
+            {"weight": 1, "scores": {"A": "unknown", "B": "unknown"}}]}
+        self.assertEqual(bb.compute_scores(block), {"A": (67, 83), "B": (33, 50)})
+
+
+class Validation(Base):
+    def test_example_is_clean(self):
+        self.assertEqual(bb.validate(self.brief, self.dir), ([], []))
+
+    def test_sourced_claim_needs_a_source(self):
+        self.brief["sections"]["overview"][0].update(evidence="sourced", sources=[])
+        self.assertError("cites nothing")
+
+    def test_unknown_source(self):
+        self.brief["summary"]["sources"] = ["nope"]
+        self.assertError('unknown source "nope"')
+
+    def test_missing_section(self):
+        del self.brief["sections"]["business"]
+        self.assertError('"business" is missing')
+
+    def test_live_product_must_be_scored(self):
+        del self.find("scorecard")["own"]
+        self.assertError("list it in products")
+
+    def test_planned_product_must_not_be_scored(self):
+        self.brief["meta"]["product"]["status"] = "planned"
+        self.assertError("own must be left out")
+
+    def test_no_product_has_no_internal_swot(self):
+        self.brief["meta"]["product"] = {"status": "none"}
+        self.assertError("no internal side")
+
+    def test_missing_score(self):
+        del self.find("scorecard")["features"][0]["scores"]["Slotwise"]
+        self.assertError('score for "Slotwise"')
+
+    def test_unsafe_source_url(self):
+        self.brief["sources"][0]["url"] = "javascript:alert(1)"
+        self.assertError("must start with http")
+
+    def test_screens_need_alt_url_and_file(self):
+        item = self.find("screens")["items"][1]
+        del item["missing_reason"]
+        item["src"] = "img/x.png"
+        for text in ("alt is missing", "url is missing", "image not found"):
+            self.assertError(text)
+
+    def test_bad_input_gives_a_message_not_a_traceback(self):
+        for content in ("{oops", "[]", '{"meta": [], "sections": {"overview": ["x"]}}'):
+            path = self.dir / "b.json"
+            path.write_text(content)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(bb.main([str(path)]), 1)
+            self.assertIn("Error:", err.getvalue())
+
+
+class Rendering(Base):
+    def test_structure(self):
+        page = Page(self.render())
+        self.assertEqual((page.problems, page.stack), ([], []))
+        self.assertEqual(len(page.ids), len(set(page.ids)), "duplicate ids")
+        for href in page.hrefs:
+            if href.startswith("#"):
+                self.assertIn(href[1:], page.ids)
+        self.assertEqual(page.headings.count(1), 1)
+
+    def test_role_changes_order_but_drops_nothing(self):
+        def order():
+            return re.findall(r'<section class="sec" id="(\w+)"', self.render())
+        designer = order()
+        self.brief["meta"]["role"] = "pm"
+        pm = order()
+        self.assertEqual(designer, bb.ORDER["designer"])
+        self.assertEqual(pm, bb.ORDER["pm"])
+        self.assertEqual(set(designer), set(pm))
+        self.assertEqual(set(pm), set(bb.SECTION_TITLES))
+
+    def test_text_is_escaped(self):
+        self.brief["summary"]["headline"] = '<script>alert(1)</script> [x](javascript:alert(1)) **ok**'
+        out = self.render()
+        self.assertNotIn("<script>alert", out)
+        self.assertNotIn('href="javascript', out)
+        self.assertIn("<strong>ok</strong>", out)
+
+    def add_screen(self):
+        (self.dir / "a.png").write_bytes(PNG)
+        item = self.find("screens")["items"][0]
+        del item["missing_reason"]
+        item.update(src="a.png", alt="A form")
+
+    def test_screenshots_are_embedded(self):
+        self.add_screen()
+        out = self.render()
+        self.assertIn("data:image/png;base64", out)
+        self.assertTrue(all("alt" in i for i in Page(out).images))
+
+    def test_public_build_leaves_out_screens_and_internal_blocks(self):
+        self.add_screen()
+        self.brief["sections"]["market"].append({"type": "text", "body": "SECRET revenue", "internal": True})
+        self.assertIn("SECRET", self.render())
+        out = self.render(public=True)
+        self.assertNotIn("SECRET", out)
+        self.assertNotIn("data:image", out)
+
+    def test_translation(self):
+        self.brief["meta"].update(lang="ar", dir="rtl", labels={"contents": "المحتويات"})
+        out = self.render()
+        self.assertIn('<html lang="ar" dir="rtl">', out)
+        self.assertIn("المحتويات", out)
+
+
+class Contrast(unittest.TestCase):
+    """The colour pairs the page relies on."""
+
+    def ratio(self, a, b):
+        def lum(name):
+            h = self.vars[name]
+            v = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            v = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in v]
+            return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + .05) / (lo + .05)
+
+    def test_pairs(self):
+        css = (ROOT / "skills/domain-intelligence-brief/assets/brief.css").read_text("utf-8")
+        self.vars = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css))
+        for surface in ("page", "card", "soft", "lime-soft"):
+            for text in ("muted", "body", "ink"):
+                self.assertGreaterEqual(self.ratio(text, surface), 4.5, (text, surface))
+            self.assertGreaterEqual(self.ratio("edge", surface), 3, ("edge", surface))
+        self.assertGreaterEqual(self.ratio("lime", "ink"), 4.5)
+
+
+if __name__ == "__main__":
+    unittest.main()

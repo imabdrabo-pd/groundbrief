@@ -1,0 +1,12 @@
+{
+  "name": "abdrabo-skills",
+  "description": "Skills for product designers and product managers.",
+  "owner": { "name": "Mahmoud Abdrabo", "url": "https://github.com/imabdrabo-pd" },
+  "plugins": [
+    {
+      "name": "domain-intelligence-brief",
+      "source": "./",
+      "description": "Research a product domain and build an accessible, evidence-marked brief for designers and product managers."
+    }
+  ]
+}

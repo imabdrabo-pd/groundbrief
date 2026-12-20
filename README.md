@@ -1,0 +1,79 @@
+# Domain Intelligence Brief
+
+A Claude skill that researches a product domain before you design for it. Give it a feature and a market. It returns a brief on how people do the job today, who already solves it and how, what is still unproven, and what to do next.
+
+Made for product designers and product managers.
+
+![A sample brief: title and market on a dark header, a numbered contents list, and a one-line finding with its key points](docs/preview.png)
+
+## What you get
+
+One HTML file that works offline, with nine sections: domain overview, users, current behavior, workflow map, competitive analysis, business model, market and constraints, SWOT, and next steps.
+
+- **Evidence marks.** Key claims are marked sourced, inferred or needs checking, and the page opens with how many there are of each.
+- **Honest scores.** Competitor scores are calculated from a feature table. A feature nobody could confirm widens the range instead of counting as missing.
+- **An order that fits your role.** Designers start with users, PMs start with the market. Both get every section, with their common blind spot pointed out.
+- **A shareable version.** One option leaves out competitor screenshots and anything marked internal.
+
+![Weighted scores for four invented products, with a striped part for features that could not be verified](docs/scores.png)
+
+To see a full brief, download [the sample](examples/appointment-no-shows.html) and open it in a browser. Its companies, figures and sources are invented.
+
+## Install
+
+**Claude Code**
+
+```
+/plugin marketplace add imabdrabo-pd/domain-intelligence-brief
+/plugin install domain-intelligence-brief@abdrabo-skills
+```
+
+**Claude apps**
+
+Download [domain-intelligence-brief.zip](download/domain-intelligence-brief.zip) and upload it where Claude lets you add custom skills. Code execution has to be on for the HTML page to be built.
+
+**By hand**
+
+Copy `skills/domain-intelligence-brief` into `~/.claude/skills/`.
+
+Building the page needs Python 3.8 or later and nothing else. Web access makes the research much better. A browser or a design reference tool such as Mobbin helps with screenshots, but neither is required.
+
+## Use
+
+Ask in your own words:
+
+> I'm starting work on appointment reminders for independent dental clinics. Brief me.
+
+Claude confirms the domain, market, product, role and format once, then gets to work. Word and Markdown are available too.
+
+## Accessibility
+
+The page is built toward WCAG 2.2 AA. Text contrast is at least 4.5:1, and no meaning depends on color alone. It works with a keyboard, reflows at 320px wide, respects reduced motion, supports right-to-left languages and prints cleanly. It has not been through a formal audit or tested with every screen reader. If something gets in your way, please open an issue.
+
+## Make it yours
+
+Colors are variables at the top of [`assets/brief.css`](skills/domain-intelligence-brief/assets/brief.css). The tests check contrast, so run them after a change:
+
+```bash
+python3 -m unittest discover tests
+```
+
+To rebuild the sample:
+
+```bash
+python3 skills/domain-intelligence-brief/scripts/build_brief.py examples/appointment-no-shows.json
+```
+
+After changing the skill, recreate the zip:
+
+```bash
+(cd skills && rm -f ../download/domain-intelligence-brief.zip && zip -rqX ../download/domain-intelligence-brief.zip domain-intelligence-brief -x '*/__pycache__/*' '*.DS_Store')
+```
+
+## Good to know
+
+AI research can be wrong even when it cites a source. Open the sources behind any claim you plan to act on. Competitor screenshots belong to their owners, so keep them inside your team.
+
+## License
+
+[MIT](LICENSE)

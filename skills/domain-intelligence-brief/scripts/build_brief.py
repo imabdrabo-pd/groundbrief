@@ -1,0 +1,679 @@
+#!/usr/bin/env python3
+"""Build a Domain Intelligence Brief: brief.json -> one self-contained HTML file.
+
+    python3 build_brief.py brief.json -o brief.html    build
+    python3 build_brief.py brief.json --check          validate and print scores only
+    python3 build_brief.py brief.json -o out.html --public
+                                                       leave out screenshots and internal blocks
+
+Python 3.8+, standard library only. The JSON format is in references/schema.md.
+"""
+import argparse
+import base64
+import html
+import json
+import mimetypes
+import re
+import sys
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+SECTION_TITLES = {
+    "overview": "Domain overview",
+    "users": "Users and mental models",
+    "current": "How the job gets done today",
+    "workflow": "Workflow map",
+    "competitors": "Competitive analysis",
+    "business": "Business model and metrics",
+    "market": "Market size and constraints",
+    "swot": "SWOT and opportunities",
+    "next": "Gaps and next steps",
+}
+# Each role starts from its natural strength. Nothing is dropped, only reordered.
+ORDER = {
+    "designer": ["overview", "users", "current", "workflow", "competitors",
+                 "business", "market", "swot", "next"],
+    "pm": ["overview", "market", "competitors", "business", "current",
+           "workflow", "users", "swot", "next"],
+}
+BLIND_SPOT = {"designer": ["business"], "pm": ["users", "current"]}
+
+EVIDENCE = ("sourced", "inferred", "unverified")
+SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
+
+# Every fixed word on the page. Override any of them with meta.labels to translate.
+LABELS = {
+    "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
+    "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
+    "designer": "Designer", "pm": "Product manager",
+    "blind_spot": "Common blind spot", "blind_spot_designer": "Designers tend to skip this one.",
+    "blind_spot_pm": "Product managers tend to skip this one.",
+    "evidence_title": "How solid is this brief?",
+    "evidence_note": "Every key claim is marked, so you know what to trust and what to check.",
+    "sourced": "Sourced", "inferred": "Inferred", "unverified": "Needs checking",
+    "sourced_help": "Backed by a linked source.",
+    "inferred_help": "Reasoned from evidence, not stated by a source.",
+    "unverified_help": "Plausible, but nobody has confirmed it yet.",
+    "sources": "Sources", "source": "Source", "accessed": "Accessed",
+    "system": "System does", "manual": "Done by hand", "pain": "Where it breaks",
+    "critical": "Critical moment", "not_solved": "What this still does not solve",
+    "direct": "Direct", "indirect": "Indirect", "own": "Your product",
+    "feature": "Feature", "weight": "Weight", "core": "Core", "important": "Important",
+    "advanced": "Advanced", "full": "Full", "partial": "Partial", "none": "None",
+    "unknown": "Unverified", "total": "Confirmed score",
+    "scores_title": "Weighted score", "up_to": "up to",
+    "scores_note": "Core features count 3, important 2, advanced 1. Partial support earns half. "
+                   "The striped part shows how much higher a score could go if every unverified feature turned out to exist.",
+    "matrix_title": "Feature by feature", "target": "Target", "today": "Today",
+    "map_title": "Positioning map", "position": "Position",
+    "setup": "Setup", "maintenance": "Maintenance",
+    "setup_help": "Doing the job for the first time", "maintenance_help": "Keeping it correct afterwards",
+    "takeaway": "Takeaway", "enlarge": "Enlarge", "close": "Close", "no_screen": "No screen available",
+    "screens_note": "Screenshots belong to their owners. Internal reference only: do not republish.",
+    "screens_removed": "Screenshots are left out of this shareable version. Source links are kept.",
+    "strengths": "Strengths", "weaknesses": "Weaknesses",
+    "opportunities": "Opportunities", "threats": "Threats",
+    "why_now": "Why now", "unlocks": "What it unlocks",
+    "when": "When", "how": "How", "outcome": "You leave with",
+    "gap": "Research gap", "insight": "Insight", "warning": "Watch out",
+    "v1": "V1: reach the target", "v2": "V2: defend it",
+}
+
+
+class BriefError(Exception):
+    """The brief cannot be built as written."""
+
+
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def safe_url(url):
+    return bool(re.match(r"https?://[^\s]+$", str(url or ""), re.I))
+
+
+def inline(text):
+    """Escape, then allow **bold**, *emphasis*, `code` and [label](https://...)."""
+    out = esc(text)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<em>\1</em>", out)
+    return re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', out)
+
+
+def as_claim(item):
+    return {"text": item} if isinstance(item, str) else item
+
+
+def compute_scores(block):
+    """Return {product: (low, high)} as whole percentages.
+
+    low counts unverified features as absent, high counts them as fully present.
+    """
+    possible = sum(f["weight"] for f in block["features"])
+    result = {}
+    for product in block["products"]:
+        low = high = 0.0
+        for feature in block["features"]:
+            share = SCORES[feature["scores"][product]]
+            low += feature["weight"] * (share or 0)
+            high += feature["weight"] * (1 if share is None else share)
+        result[product] = (int(100 * low / possible + .5), int(100 * high / possible + .5))
+    return result
+
+
+# ---------------------------------------------------------------- validation
+
+REQUIRED = {
+    "text": ["body"], "heading": ["text"], "list": ["items"], "steps": ["items"],
+    "callout": ["body"], "table": ["caption", "columns", "rows"], "stats": ["items"],
+    "workflow": ["steps", "unsolved"], "mechanics": ["items"],
+    "scorecard": ["products", "features"], "map": ["x", "y", "points"],
+    "screens": ["items"], "swot": ["opportunities", "threats"],
+    "opportunities": ["items"], "activities": ["items"], "roadmap": ["v1", "v2"],
+}
+ITEM_REQUIRED = {
+    "stats": ["value", "label"], "mechanics": ["name", "kind", "steps", "unsolved"],
+    "opportunities": ["title", "why_now", "unlocks"],
+    "activities": ["name", "why", "when", "how", "outcome"],
+    "screens": ["title", "competitor", "kind", "job", "shows", "takeaway"],
+}
+
+
+def validate(brief, base):
+    """Return (errors, warnings). Errors stop the build."""
+    errors, warnings = [], []
+    err, warn = errors.append, warnings.append
+
+    if not isinstance(brief, dict):
+        return ["The file must contain one JSON object."], []
+    meta = brief.get("meta") or {}
+    for key in ("title", "market", "role", "date"):
+        if not meta.get(key):
+            err(f"meta.{key} is missing.")
+    if meta.get("role") and meta["role"] not in ORDER:
+        err('meta.role must be "designer" or "pm".')
+    if meta.get("dir", "ltr") not in ("ltr", "rtl"):
+        err('meta.dir must be "ltr" or "rtl".')
+    product = meta.get("product") or {}
+    status = product.get("status")
+    if status not in ("existing", "planned", "none"):
+        err('meta.product.status must be "existing", "planned" or "none".')
+    if status in ("existing", "planned") and not product.get("name"):
+        err("meta.product.name is missing.")
+    if not (brief.get("summary") or {}).get("headline"):
+        err("summary.headline is missing.")
+    for key in (meta.get("labels") or {}):
+        if key not in LABELS:
+            warn(f'meta.labels has an unknown key "{key}".')
+
+    source_ids = set()
+    for i, src in enumerate(brief.get("sources") or []):
+        if not src.get("id") or not src.get("title"):
+            err(f"sources[{i}] needs an id and a title.")
+        elif src["id"] in source_ids:
+            err(f'Source id "{src["id"]}" is used twice.')
+        source_ids.add(src.get("id"))
+        if src.get("url") and not safe_url(src["url"]):
+            err(f"sources[{i}].url must start with http:// or https://.")
+
+    cited = set()
+
+    def walk(node, where):
+        """Check evidence marks and citations wherever they appear."""
+        if isinstance(node, dict):
+            mark = node.get("evidence")
+            if mark is not None and mark not in EVIDENCE:
+                err(f'{where}: evidence must be one of {", ".join(EVIDENCE)}.')
+            refs = node.get("sources") or []
+            for ref in refs:
+                cited.add(ref)
+                if ref not in source_ids:
+                    err(f'{where}: cites unknown source "{ref}".')
+            if mark == "sourced" and not refs:
+                err(f"{where}: marked sourced but cites nothing. Add a source or mark it inferred.")
+            for key, value in node.items():
+                walk(value, f"{where}.{key}")
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                walk(value, f"{where}[{i}]")
+
+    walk(brief.get("summary") or {}, "summary")
+    sections = brief.get("sections") or {}
+    for key in sections:
+        if key not in SECTION_TITLES:
+            err(f'Unknown section "{key}".')
+    seen = set()
+    for key in SECTION_TITLES:
+        blocks = sections.get(key)
+        if not blocks:
+            err(f'Section "{key}" is missing. If you found nothing, add a callout with tone "gap".')
+            continue
+        for i, block in enumerate(blocks):
+            where = f"{key}[{i}]"
+            kind = block.get("type")
+            if kind not in REQUIRED:
+                err(f'{where}: unknown block type "{kind}".')
+                continue
+            seen.add(kind)
+            missing = [f for f in REQUIRED[kind] if not block.get(f)]
+            if missing:
+                err(f'{where} ({kind}): missing {", ".join(missing)}.')
+                continue
+            for j, item in enumerate(block.get("items", []) if kind in ITEM_REQUIRED else []):
+                for field in ITEM_REQUIRED[kind]:
+                    if item.get(field) in (None, "", []):
+                        err(f"{where}.items[{j}]: missing {field}.")
+            walk(block, where)
+            check_block(kind, block, where, status, product.get("name"), base, err, warn)
+
+    for kind, why in (("workflow", "the workflow map"), ("mechanics", "how competitors do it"),
+                      ("scorecard", "the weighted score"), ("map", "the positioning map"),
+                      ("swot", "the SWOT")):
+        if kind not in seen:
+            warn(f"No {kind} block, so the brief has no {why.replace('the ', '')}.")
+    for unused in sorted(str(s) for s in source_ids - cited if s):
+        warn(f'Source "{unused}" is never cited.')
+    return errors, warnings
+
+
+def check_block(kind, block, where, status, own_name, base, err, warn):
+    if kind == "table":
+        for j, row in enumerate(block["rows"]):
+            if len(row) != len(block["columns"]):
+                err(f"{where}.rows[{j}]: {len(row)} cells for {len(block['columns'])} columns.")
+    elif kind == "workflow":
+        for j, step in enumerate(block["steps"]):
+            for field in ("who", "action"):
+                if not step.get(field):
+                    err(f"{where}.steps[{j}]: missing {field}.")
+    elif kind == "mechanics":
+        for item in block["items"]:
+            if item.get("kind") not in ("direct", "indirect"):
+                err(f'{where}: {item.get("name")} needs kind "direct" or "indirect".')
+        if sum(i.get("kind") == "direct" for i in block["items"]) < 3:
+            warn(f"{where}: fewer than 3 direct competitors. Say why, or add more.")
+    elif kind == "scorecard":
+        products, own = block["products"], block.get("own")
+        if status == "existing" and own not in products:
+            err(f"{where}: your product exists, so list it in products and name it in own.")
+        if status != "existing" and own:
+            err(f"{where}: own must be left out, because there is no shipped product to score.")
+        for j, feature in enumerate(block["features"]):
+            label = f"{where}.features[{j}]"
+            if not feature.get("name"):
+                err(f"{label}: missing name.")
+            if feature.get("weight") not in (1, 2, 3):
+                err(f"{label}: weight must be 3 (core), 2 (important) or 1 (advanced).")
+            scores = feature.get("scores") or {}
+            for name in products:
+                if scores.get(name) not in SCORES:
+                    err(f'{label}: score for "{name}" must be one of {", ".join(SCORES)}.')
+            for name in scores:
+                if name not in products:
+                    err(f'{label}: scores "{name}", which is not in products.')
+        if not 10 <= len(block["features"]) <= 14:
+            warn(f"{where}: {len(block['features'])} features. 10 to 14 works best.")
+    elif kind == "map":
+        for axis in ("x", "y"):
+            if not (block[axis].get("low") and block[axis].get("high")):
+                err(f"{where}.{axis}: needs low and high labels.")
+        points = block["points"]
+        for point in points:
+            for axis in ("x", "y"):
+                v = point.get(axis)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 100:
+                    err(f'{where}: {point.get("name")}.{axis} must be a number from 0 to 100.')
+                    return
+            if not point.get("name"):
+                err(f"{where}: every point needs a name.")
+        for i, a in enumerate(points):
+            for b in points[i + 1:]:
+                if abs(a["x"] - b["x"]) < 6 and abs(a["y"] - b["y"]) < 8:
+                    warn(f"{where}: {a['name']} and {b['name']} overlap. Move one if the evidence allows.")
+        if not any(p.get("role") == "target" for p in points):
+            warn(f'{where}: no point has role "target".')
+        if not block.get("target_evidence"):
+            warn(f"{where}: add target_evidence. An empty quadrant can be empty because nobody wants it.")
+    elif kind == "screens":
+        for j, item in enumerate(block["items"]):
+            label = f"{where}.items[{j}]"
+            if item.get("kind") not in ("direct", "indirect"):
+                err(f'{label}: kind must be "direct" or "indirect".')
+            if item.get("job") not in ("setup", "maintenance"):
+                err(f'{label}: job must be "setup" or "maintenance".')
+            if item.get("url") and not safe_url(item["url"]):
+                err(f"{label}: url must start with http:// or https://.")
+            if not item.get("src"):
+                if not item.get("missing_reason"):
+                    err(f"{label}: add src, or missing_reason if no screen could be found.")
+                continue
+            if not item.get("alt"):
+                err(f"{label}: alt is missing. Describe what the screen shows.")
+            if not item.get("url"):
+                err(f"{label}: url is missing. Every screenshot needs its source.")
+            path = base / item["src"]
+            if not path.is_file():
+                err(f"{label}: image not found: {item['src']}")
+            elif not (mimetypes.guess_type(path.name)[0] or "").startswith("image/"):
+                err(f"{label}: not an image file: {item['src']}")
+            elif path.stat().st_size > 1_500_000:
+                warn(f"{label}: {item['src']} is over 1.5 MB. Resize it to about 1400px wide.")
+    elif kind == "swot":
+        if status != "none" and not (block.get("strengths") and block.get("weaknesses")):
+            warn(f"{where}: strengths or weaknesses are empty.")
+        if status == "none" and (block.get("strengths") or block.get("weaknesses")):
+            err(f"{where}: with no product there is no internal side. Keep opportunities and threats only.")
+        for item in block["opportunities"]:
+            text = as_claim(item).get("text", "")
+            if not text.lower().startswith("we should") and not block.get("translated"):
+                warn(f'{where}: opportunity should start with "We should": "{text[:50]}"')
+
+
+# ----------------------------------------------------------------- rendering
+
+class Renderer:
+    def __init__(self, brief, base, public=False):
+        self.brief, self.base, self.public = brief, base, public
+        self.meta = brief["meta"]
+        self.labels = {**LABELS, **(self.meta.get("labels") or {})}
+        self.numbers = {s["id"]: i for i, s in enumerate(brief.get("sources") or [], 1)}
+        self.counts = dict.fromkeys(EVIDENCE, 0)
+
+    def t(self, key):
+        return esc(self.labels[key])
+
+    def marks(self, node):
+        """Evidence tag and source links that follow a claim."""
+        out = ""
+        mark = node.get("evidence")
+        if mark:
+            self.counts[mark] += 1
+            out += f' <span class="ev ev-{mark}">{self.t(mark)}</span>'
+        refs = node.get("sources") or []
+        if refs:
+            links = " ".join(
+                f'<a href="#source-{self.numbers[r]}" aria-label="{self.t("source")} {self.numbers[r]}">{self.numbers[r]}</a>'
+                for r in refs)
+            out += f' <span class="cites">{links}</span>'
+        return out
+
+    def claim(self, item):
+        item = as_claim(item)
+        return inline(item.get("text", "")) + self.marks(item)
+
+    def bullets(self, items, tag="ul", cls=""):
+        cls = f' class="{cls}"' if cls else ""
+        return f"<{tag}{cls}>" + "".join(f"<li>{self.claim(i)}</li>" for i in items) + f"</{tag}>"
+
+    def title(self, block, default=None, tag="h3"):
+        text = block.get("title") or default
+        return f"<{tag}>{inline(text)}</{tag}>" if text else ""
+
+    def block(self, block):
+        if self.public and block.get("internal"):
+            return ""
+        return f'<div class="block b-{block["type"]}">{getattr(self, "b_" + block["type"])(block)}</div>'
+
+    def b_text(self, b):
+        parts = [p for p in re.split(r"\n\s*\n", b["body"].strip()) if p]
+        parts = [inline(p) for p in parts]
+        parts[-1] += self.marks(b)
+        return self.title(b) + "".join(f"<p>{p}</p>" for p in parts)
+
+    def b_heading(self, b):
+        return f"<h3>{inline(b['text'])}</h3>"
+
+    def b_list(self, b):
+        return self.title(b) + self.bullets(b["items"])
+
+    def b_steps(self, b):
+        return self.title(b) + self.bullets(b["items"], "ol", "steps")
+
+    def b_callout(self, b):
+        tone = b.get("tone") if b.get("tone") in ("insight", "warning", "gap") else "insight"
+        head = f'<p class="tone">{self.t(tone)}</p>'
+        return f'<div class="callout {tone}">{head}{self.title(b)}<p>{inline(b["body"])}{self.marks(b)}</p></div>'
+
+    def scroll(self, label, inner):
+        return f'<div class="scroll" role="region" aria-label="{esc(label)}" tabindex="0">{inner}</div>'
+
+    def b_table(self, b):
+        head = "".join(f'<th scope="col">{inline(c)}</th>' for c in b["columns"])
+        rows = ""
+        for row in b["rows"]:
+            rows += f'<tr><th scope="row">{self.claim(row[0])}</th>' + "".join(
+                f"<td>{self.claim(c)}</td>" for c in row[1:]) + "</tr>"
+        table = f'<table><caption>{inline(b["caption"])}</caption><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>'
+        return self.scroll(b["caption"], table)
+
+    def b_stats(self, b):
+        items = "".join(
+            f'<li><strong class="num">{esc(i["value"])}</strong><span>{inline(i["label"])}{self.marks(i)}</span></li>'
+            for i in b["items"])
+        return f'{self.title(b)}<ul class="stats">{items}</ul>'
+
+    def b_workflow(self, b):
+        out = ""
+        for step in b["steps"]:
+            rows = "".join(
+                f'<div class="wf-{k}"><dt>{self.t(k)}</dt><dd>{inline(step[k])}</dd></div>'
+                for k in ("system", "manual", "pain") if step.get(k))
+            flag = f'<span class="flag">{self.t("critical")}</span>' if step.get("critical") else ""
+            cls = ' class="is-critical"' if step.get("critical") else ""
+            out += (f'<li{cls}><p class="who">{inline(step["who"])} {flag}</p>'
+                    f'<p class="action">{inline(step["action"])}{self.marks(step)}</p>'
+                    + (f"<dl>{rows}</dl>" if rows else "") + "</li>")
+        return f'{self.title(b)}<ol class="workflow">{out}</ol>{self.unsolved(b)}'
+
+    def unsolved(self, b):
+        return f'<p class="unsolved"><strong>{self.t("not_solved")}:</strong> {inline(b["unsolved"])}</p>'
+
+    def b_mechanics(self, b):
+        out = ""
+        for item in b["items"]:
+            summary = f'<p class="lede">{inline(item["summary"])}</p>' if item.get("summary") else ""
+            marks = self.marks(item)
+            out += (f'<article><h4>{esc(item["name"])} <span class="chip">{self.t(item["kind"])}</span></h4>'
+                    f'{summary}{self.bullets(item["steps"], "ol", "steps")}{self.unsolved(item)}'
+                    + (f'<p class="meta-line">{marks}</p>' if marks else "") + "</article>")
+        return f'{self.title(b)}<div class="mechanics">{out}</div>'
+
+    def b_scorecard(self, b):
+        scores, own = compute_scores(b), b.get("own")
+        ranked = sorted(b["products"], key=lambda p: (-scores[p][0], -scores[p][1]))
+        bars = ""
+        for name in ranked:
+            low, high = scores[name]
+            more = f' <span class="upto">{self.t("up_to")} {high}%</span>' if high > low else ""
+            chip = f' <span class="chip chip-own">{self.t("own")}</span>' if name == own else ""
+            bars += (f'<li{" class=own" if name == own else ""}><span class="bar-name">{esc(name)}{chip}</span>'
+                     f'<span class="bar" aria-hidden="true"><i class="high" style="width:{high}%"></i>'
+                     f'<i class="low" style="width:{low}%"></i></span>'
+                     f'<span class="bar-value"><b>{low}%</b>{more}</span></li>')
+        out = (f'<h3>{inline(b.get("title") or self.labels["scores_title"])}</h3>'
+               f'<ol class="bars">{bars}</ol><p class="note">{self.t("scores_note")}</p>')
+
+        weights = {3: "core", 2: "important", 1: "advanced"}
+        head = "".join(f'<th scope="col">{esc(p)}</th>' for p in b["products"])
+        groups = {}
+        for feature in b["features"]:
+            groups.setdefault(feature.get("category", ""), []).append(feature)
+        body = ""
+        for category, features in groups.items():
+            body += "<tbody>"
+            if category:
+                body += f'<tr class="group"><th scope="rowgroup" colspan="{len(b["products"]) + 2}">{inline(category)}</th></tr>'
+            for f in features:
+                cells = "".join(
+                    f'<td><span class="sc sc-{f["scores"][p]}">{self.t(f["scores"][p])}</span></td>'
+                    for p in b["products"])
+                body += (f'<tr><th scope="row">{inline(f["name"])}{self.marks(f)}</th>'
+                         f'<td>{self.t(weights[f["weight"]])} ({f["weight"]})</td>{cells}</tr>')
+            body += "</tbody>"
+        totals = "".join(f"<td><strong>{scores[p][0]}%</strong></td>" for p in b["products"])
+        label = self.labels["matrix_title"]
+        table = (f'<table class="matrix"><caption>{esc(label)}</caption><thead><tr><th scope="col">{self.t("feature")}</th>'
+                 f'<th scope="col">{self.t("weight")}</th>{head}</tr></thead>{body}'
+                 f'<tfoot><tr><th scope="row" colspan="2">{self.t("total")}</th>{totals}</tr></tfoot></table>')
+        return out + self.scroll(label, table)
+
+    def b_map(self, b):
+        x, y = b["x"], b["y"]
+        dots = keys = ""
+
+        def side(value, axis):
+            return axis["low"] if value < 50 else axis["high"]
+
+        for n, p in enumerate(b["points"], 1):
+            role = p.get("role") if p.get("role") in ("today", "target") else "other"
+            dots += f'<span class="dot dot-{role}" style="left:{p["x"]}%;bottom:{p["y"]}%">{n}</span>'
+            chip = f' <span class="chip chip-own">{self.t(role)}</span>' if role != "other" else ""
+            keys += (f'<li><span class="dot dot-{role}" aria-hidden="true">{n}</span><span><strong>{esc(p["name"])}</strong>{chip}'
+                     f'<small>{esc(side(p["x"], x))}, {esc(side(p["y"], y))}</small></span></li>')
+        note = (f'<p>{inline(b["target_evidence"])}{self.marks(b)}</p>' if b.get("target_evidence") else "")
+        return (f'<h3>{inline(b.get("title") or self.labels["map_title"])}</h3><div class="map">'
+                f'<div class="plot-wrap" aria-hidden="true" dir="ltr"><span class="ax ax-top">{esc(y["high"])}</span>'
+                f'<div class="plot">{dots}</div><span class="ax ax-bottom">{esc(y["low"])}</span>'
+                f'<span class="ax ax-x"><span>{esc(x["low"])}</span><span>{esc(x["high"])}</span></span></div>'
+                f'<ul class="map-key">{keys}</ul></div>{note}')
+
+    def image(self, item):
+        path = self.base / item["src"]
+        mime = mimetypes.guess_type(path.name)[0]
+        return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
+
+    def b_screens(self, b):
+        out = self.title(b)
+        out += f'<p class="note">{self.t("screens_removed" if self.public else "screens_note")}</p>'
+        for job in ("setup", "maintenance"):
+            items = [i for i in b["items"] if i["job"] == job]
+            if not items:
+                continue
+            cards = ""
+            for i in items:
+                if i.get("src") and not self.public:
+                    media = (f'<button type="button" class="shot"><img src="{self.image(i)}" alt="{esc(i["alt"])}">'
+                             f'<span class="shot-label">{self.t("enlarge")}</span></button>')
+                elif i.get("src"):
+                    media = ""
+                else:
+                    media = f'<p class="noshot"><strong>{self.t("no_screen")}</strong>{inline(i["missing_reason"])}</p>'
+                link = (f'<p><a href="{esc(i["url"])}">{self.t("source")}: {esc(i["competitor"])}</a></p>' if i.get("url") else "")
+                cards += (f'<li>{media}<div class="shot-body"><h5>{inline(i["title"])}</h5>'
+                          f'<p class="meta-line">{esc(i["competitor"])} <span class="chip">{self.t(i["kind"])}</span></p>'
+                          f'<p>{inline(i["shows"])}</p><p><strong>{self.t("takeaway")}:</strong> {inline(i["takeaway"])}</p>{link}</div></li>')
+            out += f'<h4>{self.t(job)} <small>{self.t(job + "_help")}</small></h4><ul class="screens">{cards}</ul>'
+        return out
+
+    def b_swot(self, b):
+        out = ""
+        for key in ("strengths", "weaknesses", "opportunities", "threats"):
+            if b.get(key):
+                out += f'<section class="q q-{key}"><h4>{self.t(key)}</h4>{self.bullets(b[key])}</section>'
+        return f'{self.title(b)}<div class="swot">{out}</div>'
+
+    def b_opportunities(self, b):
+        out = "".join(
+            f'<li><h4>{inline(i["title"])}{self.marks(i)}</h4><dl><div><dt>{self.t("why_now")}</dt><dd>{inline(i["why_now"])}</dd></div>'
+            f'<div><dt>{self.t("unlocks")}</dt><dd>{inline(i["unlocks"])}</dd></div></dl></li>' for i in b["items"])
+        return f'{self.title(b)}<ol class="opps">{out}</ol>'
+
+    def b_roadmap(self, b):
+        return (f'{self.title(b)}<div class="swot"><section class="q"><h4>{self.t("v1")}</h4>{self.bullets(b["v1"])}</section>'
+                f'<section class="q"><h4>{self.t("v2")}</h4>{self.bullets(b["v2"])}</section></div>')
+
+    def b_activities(self, b):
+        out = ""
+        for i in b["items"]:
+            out += (f'<li><h4>{inline(i["name"])}</h4><p>{inline(i["why"])}</p><dl>'
+                    f'<div><dt>{self.t("when")}</dt><dd>{inline(i["when"])}</dd></div>'
+                    f'<div><dt>{self.t("how")}</dt><dd>{self.bullets(i["how"])}</dd></div>'
+                    f'<div><dt>{self.t("outcome")}</dt><dd>{inline(i["outcome"])}</dd></div></dl></li>')
+        return f'{self.title(b)}<ol class="opps">{out}</ol>'
+
+    # page
+
+    def page(self):
+        meta, role = self.meta, self.meta["role"]
+        titles = {**SECTION_TITLES, **(meta.get("section_titles") or {})}
+        summary = self.brief["summary"]
+        marks = self.marks(summary)
+        headline_marks = f'<p class="headline-marks">{marks}</p>' if marks else ""
+        summary_html = (f'<section class="summary" id="summary" aria-labelledby="h-summary"><h2 id="h-summary">{self.t("summary")}</h2>'
+                        f'<p class="headline">{inline(summary["headline"])}</p>{headline_marks}'
+                        + (self.bullets(summary["points"]) if summary.get("points") else "") + "</section>")
+        nav = body = ""
+        for n, key in enumerate(ORDER[role], 1):
+            blocks = "".join(self.block(b) for b in self.brief["sections"][key])
+            blind = ""
+            if key in BLIND_SPOT[role]:
+                blind = f'<p class="blind"><strong>{self.t("blind_spot")}.</strong> {self.t("blind_spot_" + role)}</p>'
+            nav += f'<li><a href="#{key}"><span aria-hidden="true">{n}</span>{esc(titles[key])}</a></li>'
+            body += (f'<section class="sec" id="{key}" aria-labelledby="h-{key}"><h2 id="h-{key}">'
+                     f'<span class="sec-n" aria-hidden="true">{n}</span>{esc(titles[key])}</h2>{blind}{blocks}</section>')
+        sources = self.brief.get("sources") or []
+        if sources:
+            items = ""
+            for n, s in enumerate(sources, 1):
+                name = f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if s.get("url") else esc(s["title"])
+                extra = ", ".join(esc(s[k]) for k in ("publisher", "date") if s.get(k))
+                accessed = f'{self.t("accessed")} {esc(s["accessed"])}' if s.get("accessed") else ""
+                tail = ". ".join(x for x in (extra, accessed) if x)
+                items += f'<li id="source-{n}" tabindex="-1">{name}{". " + tail if tail else ""}</li>'
+            nav += f'<li><a href="#sources"><span aria-hidden="true"></span>{self.t("sources")}</a></li>'
+            body += f'<section class="sec sources" id="sources" aria-labelledby="h-sources"><h2 id="h-sources">{self.t("sources")}</h2><ol>{items}</ol></section>'
+
+        facts = [("market", meta["market"])]
+        if (meta.get("product") or {}).get("name"):
+            facts.append(("product", meta["product"]["name"]))
+        facts += [("role", self.labels[role]), ("date", meta["date"])]
+        facts_html = "".join(f"<div><dt>{self.t(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in facts)
+        subtitle = f'<p class="sub">{inline(meta["subtitle"])}</p>' if meta.get("subtitle") else ""
+
+        total = sum(self.counts.values())
+        meter = ""
+        if total:
+            segs = "".join(f'<i class="seg-{k}" style="flex-grow:{v}"></i>' for k, v in self.counts.items() if v)
+            legend = "".join(f'<li><span class="ev ev-{k}">{self.t(k)}</span> <b>{v}</b><small>{self.t(k + "_help")}</small></li>'
+                             for k, v in self.counts.items())
+            meter = (f'<section class="evidence" aria-labelledby="h-ev"><h2 id="h-ev">{self.t("evidence_title")}</h2>'
+                     f'<p>{self.t("evidence_note")}</p><div class="meter" aria-hidden="true">{segs}</div><ul>{legend}</ul></section>')
+        css = (ASSETS / "brief.css").read_text("utf-8")
+        js = (ASSETS / "brief.js").read_text("utf-8")
+        return f"""<!DOCTYPE html>
+<html lang="{esc(meta.get('lang', 'en'))}" dir="{esc(meta.get('dir', 'ltr'))}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(meta['title'])}</title>
+<style>
+{css}</style>
+</head>
+<body>
+<a class="skip" href="#main">{self.t('skip')}</a>
+<header class="hero"><div class="wrap"><h1>{esc(meta['title'])}</h1>{subtitle}<dl class="facts">{facts_html}</dl></div></header>
+<div class="wrap layout">
+<nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
+<main id="main" tabindex="-1">{summary_html}{meter}{body}</main>
+</div>
+<dialog class="lightbox" aria-labelledby="lb-title"><div class="lb-bar"><p id="lb-title"></p><button type="button">{self.t('close')}</button></div><div class="lb-view" tabindex="0" role="region" aria-labelledby="lb-title"><img alt=""></div></dialog>
+<script>
+{js}</script>
+</body>
+</html>
+"""
+
+
+def load(path):
+    try:
+        return json.loads(Path(path).read_text("utf-8"))
+    except FileNotFoundError:
+        raise BriefError(f"File not found: {path}")
+    except json.JSONDecodeError as e:
+        raise BriefError(f"{path} is not valid JSON: line {e.lineno}, column {e.colno}: {e.msg}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Build a Domain Intelligence Brief from JSON.")
+    parser.add_argument("brief", help="path to brief.json")
+    parser.add_argument("-o", "--output", help="HTML file to write (default: next to the JSON)")
+    parser.add_argument("--check", action="store_true", help="validate and print scores, write nothing")
+    parser.add_argument("--public", action="store_true", help="leave out screenshots and blocks marked internal")
+    args = parser.parse_args(argv)
+    source = Path(args.brief)
+    try:
+        brief = load(source)
+        errors, warnings = validate(brief, source.parent)
+    except BriefError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    except (AttributeError, TypeError, KeyError) as e:
+        print(f"Error: the JSON does not have the expected shape ({e}). See references/schema.md.", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"Warning: {w}", file=sys.stderr)
+    for e in errors:
+        print(f"Error: {e}", file=sys.stderr)
+    if errors:
+        print(f"\n{len(errors)} error(s). Nothing was built.", file=sys.stderr)
+        return 1
+    for blocks in brief["sections"].values():
+        for block in blocks:
+            if block["type"] == "scorecard":
+                print("Scores:")
+                for name, (low, high) in compute_scores(block).items():
+                    print(f"  {name}: {low}%" + (f" (up to {high}%)" if high > low else ""))
+    if args.check:
+        print("The brief is valid.")
+        return 0
+    output = Path(args.output) if args.output else source.with_suffix(".html")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(Renderer(brief, source.parent, args.public).page(), "utf-8")
+    print(f"Built {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
