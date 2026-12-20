@@ -6,6 +6,8 @@
     python3 build_brief.py brief.json -o out.html --public
                                                        leave out screenshots and internal blocks
 
+Without -o the page goes next to the JSON: brief.html, or brief.public.html with --public.
+
 Python 3.8+, standard library only. The JSON format is in references/schema.md.
 """
 import argparse
@@ -73,6 +75,7 @@ LABELS = {
     "takeaway": "Takeaway", "enlarge": "Enlarge", "close": "Close", "no_screen": "No screen available",
     "screens_note": "Screenshots belong to their owners. Internal reference only: do not republish.",
     "screens_removed": "Screenshots are left out of this shareable version. Source links are kept.",
+    "section_removed": "This section is left out of the shareable version.",
     "strengths": "Strengths", "weaknesses": "Weaknesses",
     "opportunities": "Opportunities", "threats": "Threats",
     "why_now": "Why now", "unlocks": "What it unlocks",
@@ -122,6 +125,7 @@ LABELS_AR = {
     "takeaway": "ما نستفيده", "enlarge": "تكبير", "close": "إغلاق", "no_screen": "لا تتوفر صورة للشاشة",
     "screens_note": "صور الشاشات ملك لأصحابها. للاستخدام الداخلي فقط، ولا يجوز نشرها.",
     "screens_removed": "لا تتضمن هذه النسخة صور الشاشات، وروابط المصادر باقية.",
+    "section_removed": "لا تتضمن هذه النسخة محتوى هذا القسم.",
     "strengths": "نقاط القوة", "weaknesses": "نقاط الضعف",
     "opportunities": "الفرص", "threats": "التهديدات",
     "why_now": "لماذا الآن", "unlocks": "ما يتيحه",
@@ -157,7 +161,7 @@ def inline(text):
     out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
     out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<em>\1</em>", out)
-    return re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', out)
+    return re.sub(r"\[([^\]]+)\]\((https?://(?:[^\s()]|\([^\s()]*\))+)\)", r'<a href="\2">\1</a>', out)
 
 
 def arabic_share(*texts):
@@ -205,6 +209,77 @@ ITEM_REQUIRED = {
 }
 
 
+# Fields that hold plain text, and fields that hold a list of claims. Checked by check_shape.
+BLOCK_TEXT = ("title", "body", "text", "caption", "unsolved", "target_evidence")
+BLOCK_CLAIMS = {"list": ["items"], "steps": ["items"], "roadmap": ["v1", "v2"],
+                "swot": ["strengths", "weaknesses", "opportunities", "threats"]}
+PARTS = {"stats": "items", "mechanics": "items", "opportunities": "items", "activities": "items",
+         "screens": "items", "workflow": "steps", "scorecard": "features", "map": "points"}
+PART_TEXT = {
+    "stats": ["value", "label"], "mechanics": ["name", "summary", "unsolved"],
+    "opportunities": ["title", "why_now", "unlocks"], "activities": ["name", "why", "when", "outcome"],
+    "screens": ["title", "competitor", "shows", "takeaway", "missing_reason", "alt", "article", "src", "url"],
+    "workflow": ["who", "action", "system", "manual", "pain"],
+    "scorecard": ["name", "category"], "map": ["name"],
+}
+PART_CLAIMS = {"mechanics": ["steps"], "activities": ["how"]}
+
+
+def is_blank(value):
+    return value is None or value == [] or (isinstance(value, str) and not value.strip())
+
+
+def check_text(value, where, err):
+    if value is not None and (isinstance(value, bool) or not isinstance(value, (str, int, float))):
+        err(f"{where} must be plain text. Evidence marks don't work in this field.")
+
+
+def check_claims(items, where, err, allow_blank=False):
+    """A list of claims: each one text, or an object with text."""
+    if items is None:
+        return
+    if not isinstance(items, list):
+        err(f"{where} must be a list, even for one item.")
+        return
+    for i, item in enumerate(items):
+        text = item.get("text") if isinstance(item, dict) else item
+        if not isinstance(text, (str, int, float)) or isinstance(text, bool) or (is_blank(text) and not allow_blank):
+            err(f"{where}[{i}] must be text, or an object with text.")
+
+
+def check_shape(kind, block, where, err):
+    """Catch values of the wrong type, which would otherwise print as code or single letters."""
+    for field in BLOCK_TEXT:
+        check_text(block.get(field), f"{where}.{field}", err)
+    for field in BLOCK_CLAIMS.get(kind, ()):
+        check_claims(block.get(field), f"{where}.{field}", err)
+    if kind == "table":
+        for field in ("columns", "rows"):
+            if not isinstance(block[field], list):
+                err(f"{where}.{field} must be a list.")
+                return
+        for i, column in enumerate(block["columns"]):
+            check_text(column, f"{where}.columns[{i}]", err)
+        for i, row in enumerate(block["rows"]):
+            check_claims(row if row is not None else "", f"{where}.rows[{i}]", err, allow_blank=True)
+    if kind == "scorecard" and not isinstance(block["products"], list):
+        err(f"{where}.products must be a list.")
+    if kind in PARTS:
+        parts = block[PARTS[kind]]
+        if not isinstance(parts, list):
+            err(f"{where}.{PARTS[kind]} must be a list, even for one item.")
+            return
+        for i, part in enumerate(parts):
+            label = f"{where}.{PARTS[kind]}[{i}]"
+            if not isinstance(part, dict):
+                err(f"{label} must be an object.")
+                continue
+            for field in PART_TEXT[kind]:
+                check_text(part.get(field), f"{label}.{field}", err)
+            for field in PART_CLAIMS.get(kind, ()):
+                check_claims(part.get(field), f"{label}.{field}", err)
+
+
 def validate(brief, base):
     """Return (errors, warnings). Errors stop the build."""
     errors, warnings = [], []
@@ -223,7 +298,11 @@ def validate(brief, base):
         err('meta.lang must be "en" or "ar". Ask the user which one they want.')
     else:
         summary = brief.get("summary") or {}
-        texts = [summary.get("headline", "")] + [as_claim(p).get("text", "") for p in summary.get("points") or []]
+        points = summary.get("points")
+        check_text(summary.get("headline"), "summary.headline", err)
+        check_claims(points, "summary.points", err)
+        texts = [summary.get("headline", "")] + [
+            as_claim(p).get("text", "") for p in (points if isinstance(points, list) else []) if isinstance(p, (str, dict))]
         share = arabic_share(*texts)
         if share is not None and (share > .5) != (lang == "ar"):
             err(f'meta.lang is "{lang}", but the summary is written in another language. Make them match.')
@@ -283,7 +362,7 @@ def validate(brief, base):
     walk(takeaways, "takeaways")
     for key in SECTION_TITLES:
         point = as_claim(takeaways.get(key) or "").get("text", "")
-        if not point:
+        if is_blank(point) or not isinstance(point, str):
             err(f'takeaways.{key} is missing. Say the main point of the section in one sentence.')
         elif len(point.split()) > 30:
             warn(f"takeaways.{key} has {len(point.split())} words. Keep it under 30.")
@@ -304,16 +383,20 @@ def validate(brief, base):
                 err(f'{where}: unknown block type "{kind}".')
                 continue
             seen.add(kind)
-            missing = [f for f in REQUIRED[kind] if not block.get(f)]
+            missing = [f for f in REQUIRED[kind] if not block.get(f) or is_blank(block[f])]
             if missing:
                 err(f'{where} ({kind}): missing {", ".join(missing)}.')
                 continue
+            known = len(errors)
+            check_shape(kind, block, where, err)
+            if len(errors) > known:
+                continue  # the checks below need the right types
             for j, item in enumerate(block.get("items", []) if kind in ITEM_REQUIRED else []):
                 for field in ITEM_REQUIRED[kind]:
-                    if item.get(field) in (None, "", []):
+                    if is_blank(item.get(field)):
                         err(f"{where}.items[{j}]: missing {field}.")
             walk(block, where)
-            check_block(kind, block, where, status, lang, base, err, warn)
+            check_block(kind, block, where, product, lang, base, err, warn)
 
     for kind, why in (("workflow", "the workflow map"), ("mechanics", "how competitors do it"),
                       ("scorecard", "the weighted score"), ("map", "the positioning map"),
@@ -333,7 +416,8 @@ def validate(brief, base):
     return errors, warnings
 
 
-def check_block(kind, block, where, status, lang, base, err, warn):
+def check_block(kind, block, where, product, lang, base, err, warn):
+    status = product.get("status")
     if kind == "text":
         for part in re.split(r"\n\s*\n", block["body"]):
             if len(part.split()) > 60:
@@ -361,6 +445,8 @@ def check_block(kind, block, where, status, lang, base, err, warn):
             err(f"{where}: your product exists, so list it in products and name it in own.")
         if status != "existing" and own:
             err(f"{where}: own must be left out, because there is no shipped product to score.")
+        if status != "existing" and product.get("name") and product["name"] in products:
+            err(f'{where}: leave {product["name"]} out of products, because it has not shipped yet.')
         for j, feature in enumerate(block["features"]):
             label = f"{where}.features[{j}]"
             if not feature.get("name"):
@@ -447,11 +533,35 @@ class Renderer:
         self.meta = brief["meta"]
         self.lang = LANGUAGES[self.meta["lang"]]
         self.labels = {**self.lang["labels"], **(self.meta.get("labels") or {})}
-        self.numbers = {s["id"]: i for i, s in enumerate(brief.get("sources") or [], 1)}
+        self.sources = brief.get("sources") or []
+        if public:
+            cited = self.cited()
+            self.sources = [s for s in self.sources if s["id"] in cited]
+        self.numbers = {s["id"]: i for i, s in enumerate(self.sources, 1)}
         self.counts = dict.fromkeys(EVIDENCE, 0)
 
     def t(self, key):
         return esc(self.labels[key])
+
+    def removed(self, key):
+        """A section with nothing left to share. Its takeaway would give the content away."""
+        return self.public and all(b.get("internal") for b in self.brief["sections"][key])
+
+    def cited(self):
+        """Ids of the sources that the shareable version still cites."""
+        found, queue = set(), [self.brief["summary"]]
+        for key in SECTION_TITLES:
+            if not self.removed(key):
+                queue.append(self.brief["takeaways"][key])
+                queue += [b for b in self.brief["sections"][key] if not b.get("internal")]
+        while queue:
+            node = queue.pop()
+            if isinstance(node, dict):
+                found.update(node.get("sources") or [])
+                queue += node.values()
+            elif isinstance(node, list):
+                queue += node
+        return found
 
     def marks(self, node):
         """Evidence tag and source links that follow a claim."""
@@ -718,7 +828,8 @@ class Renderer:
         nav = f'<li><a href="#summary"><span aria-hidden="true"></span>{self.t("summary")}</a></li>'
         body = ""
         for n, key in enumerate(ORDER[role], 1):
-            point = f'<p class="point">{self.claim(self.brief["takeaways"][key])}</p>'
+            point = (f'<p class="note">{self.t("section_removed")}</p>' if self.removed(key)
+                     else f'<p class="point">{self.claim(self.brief["takeaways"][key])}</p>')
             blocks = self.blocks(self.brief["sections"][key])
             blind = ""
             if key in BLIND_SPOT[role]:
@@ -726,10 +837,9 @@ class Renderer:
             nav += f'<li><a href="#{key}"><span aria-hidden="true">{n}</span>{esc(titles[key])}</a></li>'
             body += (f'<section class="sec" id="{key}" aria-labelledby="h-{key}"><h2 id="h-{key}">'
                      f'<span class="sec-n" aria-hidden="true">{n}</span>{esc(titles[key])}</h2>{point}{blind}{blocks}</section>')
-        sources = self.brief.get("sources") or []
-        if sources:
+        if self.sources:
             items = ""
-            for n, s in enumerate(sources, 1):
+            for n, s in enumerate(self.sources, 1):
                 name = f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if s.get("url") else esc(s["title"])
                 extra = self.lang["comma"].join(esc(s[k]) for k in ("publisher", "date") if s.get(k))
                 accessed = f'{self.t("accessed")} {esc(s["accessed"])}' if s.get("accessed") else ""
@@ -748,7 +858,8 @@ class Renderer:
         switch = ""
         if meta.get("alternate"):
             other = meta["alternate"]
-            switch = (f'<p class="switch"><a href="{esc(other["href"])}" lang="{other["lang"]}" hreflang="{other["lang"]}">'
+            href = public_name(other["href"]) if self.public else other["href"]
+            switch = (f'<p class="switch"><a href="{esc(href)}" lang="{other["lang"]}" hreflang="{other["lang"]}">'
                       f'{LANGUAGES[other["lang"]]["name"]}</a></p>')
 
         total = sum(self.counts.values())
@@ -787,6 +898,20 @@ class Renderer:
 """
 
 
+def public_name(href):
+    """brief.ar.html -> brief.ar.public.html, so a shareable page never opens an internal one."""
+    if safe_url(href) or href.endswith(".public.html"):
+        return href
+    return href[:-len(".html")] + ".public.html"
+
+
+def use_utf8():
+    """Windows may default to an encoding without Arabic, which would stop the script mid-print."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def load(path):
     try:
         return json.loads(Path(path).read_text("utf-8"))
@@ -803,6 +928,7 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="validate and print scores, write nothing")
     parser.add_argument("--public", action="store_true", help="leave out screenshots and blocks marked internal")
     args = parser.parse_args(argv)
+    use_utf8()
     source = Path(args.brief)
     try:
         brief = load(source)
@@ -829,10 +955,14 @@ def main(argv=None):
     if args.check:
         print("The brief is valid.")
         return 0
-    output = Path(args.output) if args.output else source.with_suffix(".html")
+    output = Path(args.output) if args.output else source.with_suffix(".public.html" if args.public else ".html")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(Renderer(brief, source.parent, args.public).page(), "utf-8")
     print(f"Built {output}")
+    other = brief["meta"].get("alternate")
+    if args.public and other:
+        print(f'Warning: the language switch opens {public_name(other["href"])}. '
+              "Build that version with --public too before sharing.", file=sys.stderr)
     return 0
 
 

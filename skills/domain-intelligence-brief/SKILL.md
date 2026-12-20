@@ -137,7 +137,9 @@ Do not hand-write the HTML or restyle the output. The layout, contrast and keybo
 
 **Both languages.** Finish and check one version first. Then write the second with the same evidence, sources and scores, so the two never disagree. Name them `brief.en.json` and `brief.ar.json`, and point each at the other with `meta.alternate`. Every page then has a switch at the top. Keep the two HTML files in the same folder and deliver them together.
 
-**Sharing outside the team?** Build with `--public`. It leaves out screenshots, which belong to their owners, and any block marked `"internal": true`. Mark every block that holds customer numbers, revenue or private product details as internal. Summary text is never removed, so keep private facts out of it.
+**Sharing outside the team?** Build with `--public`. It leaves out screenshots, which belong to their owners, and any block marked `"internal": true`. Mark every block that holds customer numbers, revenue or private product details as internal. A section whose blocks are all internal loses its takeaway too, and sources that only internal blocks cite are dropped. The summary and all other takeaways stay, so keep private facts out of them.
+
+Leave out `-o` and the shareable page is saved as `brief.public.html`, apart from the internal one. For a brief in both languages, build both with `--public`: the language switch then opens the other shareable page.
 
 ### Word or Markdown
 

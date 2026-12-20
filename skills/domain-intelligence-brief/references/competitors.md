@@ -73,7 +73,7 @@ python3 scripts/help_images.py list "https://help.example.com/article"
 python3 scripts/help_images.py save "https://help.example.com/article" 2 3 5 --out img --name rival-waitlist
 ```
 
-`list` shows every image with the heading and text around it, so you can choose the ones that show the feature. `save` stores them in the order you give and shrinks wide ones.
+`list` shows every image with the heading and text around it, so you can choose the ones that show the feature. Images that look like decoration come last, with the reason. `save` stores them in the order you give and shrinks wide ones.
 
 If the script can't read the page, open it in a browser and take screenshots of the images there. A connected design reference tool such as Mobbin, or screenshots from the user, also work.
 

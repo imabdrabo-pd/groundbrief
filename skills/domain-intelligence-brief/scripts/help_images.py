@@ -11,6 +11,7 @@ the site's robots.txt and never signs in. Pages that build themselves with
 JavaScript may show no images here: use a browser for those.
 """
 import argparse
+import http.client
 import ipaddress
 import re
 import shutil
@@ -27,42 +28,92 @@ from pathlib import Path
 AGENT = "Mozilla/5.0 (compatible; domain-intelligence-brief/2.0)"
 MAX_PAGE, MAX_IMAGE = 8_000_000, 15_000_000
 MAX_WIDTH = 1400
-SKIP = re.compile(r"logo|icon|avatar|favicon|sprite|badge|emoji|pixel|spinner|flag", re.I)
+# Whole words only, so "logout" is not taken for a logo.
+SKIP = re.compile(r"(?<![a-z])(logo|icon|avatar|favicon|sprite|badge|emoji|pixel|spinner|flag)s?(?![a-z])", re.I)
 
 
 class HelpError(Exception):
     """Something the user should read, not a crash."""
 
 
-def check_url(url):
-    """Allow public web addresses only, so a page can't point us at the local network."""
-    parts = urllib.parse.urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise HelpError(f"Not a web address: {url}")
+def public_addresses(host):
+    """Look a host up and allow public addresses only, so a page can't point us at the local network."""
     try:
-        found = socket.getaddrinfo(parts.hostname, None)
-    except socket.gaierror:
-        raise HelpError(f"Can't find {parts.hostname}.")
-    if not all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in found):
-        raise HelpError(f"{parts.hostname} is not a public address.")
+        found = [i[4][0].split("%")[0] for i in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
+    except (socket.gaierror, UnicodeError):
+        raise HelpError(f"Can't find {host}.")
+    if not found or not all(ipaddress.ip_address(a).is_global for a in found):
+        raise HelpError(f"{host} is not a public address.")
+    return found
+
+
+def check_url(url):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        good = parts.scheme in ("http", "https") and parts.hostname
+    except ValueError:
+        good = False
+    if not good:
+        raise HelpError(f"Not a web address: {url}")
+    public_addresses(parts.hostname)
+
+
+def connect_public(address, *args, **kwargs):
+    """Connect to the very address that was checked. A second lookup could give another one."""
+    problem = None
+    for ip in public_addresses(address[0]):
+        try:
+            return socket.create_connection((ip, address[1]), *args, **kwargs)
+        except OSError as e:
+            problem = e
+    raise problem
+
+
+def pinned(connection, request):
+    """The connection class, set to use connect_public. A proxy makes its own connection."""
+    if request.has_proxy() or getattr(request, "_tunnel_host", None):
+        return connection
+
+    def make(*args, **kwargs):
+        made = connection(*args, **kwargs)
+        made._create_connection = connect_public
+        return made
+    return make
+
+
+class PublicHTTP(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(pinned(http.client.HTTPConnection, req), req)
+
+
+class PublicHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(pinned(http.client.HTTPSConnection, req), req, context=self._context)
 
 
 class Redirects(urllib.request.HTTPRedirectHandler):
+    def __init__(self, robots=False):
+        self.robots = robots
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         check_url(newurl)
+        if self.robots:
+            check_robots(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def get(url, limit):
+def get(url, limit, robots=False):
+    """Download one address. With robots, also follow the robots.txt of every page it redirects to."""
     check_url(url)
-    request = urllib.request.Request(quote(url), headers={"User-Agent": AGENT, "Accept-Language": "en,ar;q=0.8"})
     try:
-        with urllib.request.build_opener(Redirects).open(request, timeout=15) as response:
+        request = urllib.request.Request(quote(url), headers={"User-Agent": AGENT, "Accept-Language": "en,ar;q=0.8"})
+        opener = urllib.request.build_opener(PublicHTTP, PublicHTTPS, Redirects(robots))
+        with opener.open(request, timeout=15) as response:
             data = response.read(limit + 1)
             final, charset = response.geturl(), response.headers.get_content_charset()
     except urllib.error.HTTPError as e:
         raise HelpError(f"{url} answered {e.code}. If it opens in a browser, use a browser instead.")
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         raise HelpError(f"Couldn't open {url}: {getattr(e, 'reason', e)}")
     if len(data) > limit:
         raise HelpError(f"{url} is too large.")
@@ -90,14 +141,19 @@ class Article(HTMLParser):
 
     def __init__(self, base):
         super().__init__()
-        self.base, self.images, self.seen = base, [], set()
+        self.base, self.images, self.skipped, self.seen = base, [], [], set()
         self.title = self.heading = self.text = ""
         self.mode, self.muted = None, 0
+        self.inside, self.headers = 0, []  # depth in article, and whether each open header is the site's
 
     def handle_starttag(self, tag, attrs):
         attrs = {k: v or "" for k, v in attrs}
-        if tag in ("script", "style", "noscript", "nav", "header", "footer"):
+        if tag in ("script", "style", "noscript", "nav", "footer"):
             self.muted += 1
+        elif tag == "header":
+            self.headers.append(not self.inside)
+        elif tag == "article":
+            self.inside += 1
         elif tag == "title" and not self.title:
             self.mode = "title"
         elif re.fullmatch(r"h[1-6]", tag):
@@ -108,8 +164,12 @@ class Article(HTMLParser):
             self.add(attrs)
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style", "noscript", "nav", "header", "footer"):
+        if tag in ("script", "style", "noscript", "nav", "footer"):
             self.muted = max(0, self.muted - 1)
+        elif tag == "header" and self.headers:
+            self.headers.pop()
+        elif tag == "article":
+            self.inside = max(0, self.inside - 1)
         elif tag == "title" or re.fullmatch(r"h[1-6]", tag):
             self.mode = None
 
@@ -118,32 +178,43 @@ class Article(HTMLParser):
             self.title += data
         elif self.mode == "heading":
             self.heading += data
-        elif not self.muted:
+        elif not self.muted and not any(self.headers):
             self.text = (self.text + data)[-400:]
 
     def add(self, attrs):
-        source = next((attrs[k] for k in ("data-src", "data-original", "data-lazy-src", "src")
+        source = plain = next((attrs[k] for k in ("data-src", "data-original", "data-lazy-src", "src")
                        if attrs.get(k) and not attrs[k].startswith("data:")), "")
         options = attrs.get("srcset") or attrs.get("data-srcset") or ""
-        widths = re.findall(r"(\S+)\s+(\d+)w", options)
+        widths = [w for w in re.findall(r"([^\s,]\S*)\s+(\d+)w", options) if not w[0].startswith("data:")]
         if widths:
             source = max(widths, key=lambda w: int(w[1]))[0]
         if not source:
             return
-        url = urllib.parse.urljoin(self.base, source.strip())
+        try:
+            url = urllib.parse.urljoin(self.base, source.strip())
+            plain = urllib.parse.urljoin(self.base, plain.strip()) if plain else url
+            name = urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1]
+        except ValueError:
+            return  # a malformed address
         small = any(re.fullmatch(r"\d+", attrs.get(k, "")) and int(attrs[k]) < 120 for k in ("width", "height"))
-        name = urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1]
-        if url in self.seen or small or name.lower().endswith(".svg") or SKIP.search(f"{name} {attrs.get('class', '')}"):
+        if url in self.seen or small or name.lower().endswith(".svg"):
             return
-        self.seen.add(url)
+        word = SKIP.search(f"{name} {attrs.get('class', '')}")
+        reason = "in the site header" if any(self.headers) else f'named "{word.group(0)}"' if word else ""
+        if reason and any(i["url"] == url for i in self.skipped):
+            return
+        self.skipped = [i for i in self.skipped if i["url"] != url]
+        if not reason:
+            self.seen.add(url)
         clean = lambda s: re.sub(r"\s+", " ", s).strip()
-        self.images.append({"url": url, "alt": clean(attrs.get("alt", "")),
+        (self.skipped if reason else self.images).append({
+                            "url": url, "fallback": plain, "reason": reason, "alt": clean(attrs.get("alt", "")),
                             "heading": clean(self.heading), "text": clean(self.text)[-200:]})
 
 
 def read_article(url):
     check_robots(url)
-    data, final, charset = get(url, MAX_PAGE)
+    data, final, charset = get(url, MAX_PAGE, robots=True)
     article = Article(final)
     try:
         article.feed(data.decode(charset or "utf-8", "replace"))
@@ -183,6 +254,23 @@ def shrink(path):
     subprocess.run(command, capture_output=True)
 
 
+def download(image):
+    """The largest version, or the plain one if that can't be opened."""
+    try:
+        return get(image["url"], MAX_IMAGE)[0]
+    except HelpError:
+        if image["fallback"] == image["url"]:
+            raise
+        return get(image["fallback"], MAX_IMAGE)[0]
+
+
+def use_utf8():
+    """Windows may default to an encoding without Arabic, which would stop the script mid-print."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Find and save screenshots from a public help article.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -194,27 +282,31 @@ def main(argv=None):
     save.add_argument("--out", default="img", help="folder to save into (default: img)")
     save.add_argument("--name", required=True, help="start of each file name, such as rival-waitlist")
     args = parser.parse_args(argv)
+    use_utf8()
     try:
         article = read_article(args.url)
-        if not article.images:
+        images = article.images + article.skipped  # skipped ones come last and can still be saved
+        if not images:
             raise HelpError("No screenshots found. The page may have none, or may need a browser to load them.")
         if args.command == "list":
             print(f"Article: {article.title or args.url}\n")
-            for n, image in enumerate(article.images, 1):
-                print(f"{n}. {image['url']}")
+            for n, image in enumerate(images, 1):
+                if n == len(article.images) + 1:
+                    print("\nProbably decoration. Save one by its number if it shows the feature:")
+                print(f"{n}. {image['url']}" + (f" ({image['reason']})" if image["reason"] else ""))
                 for label in ("heading", "text", "alt"):
                     if image[label]:
                         print(f"   {label}: {image[label]}")
             return 0
         if not re.fullmatch(r"[\w-]+", args.name):
             raise HelpError("--name can only use letters, numbers, - and _.")
-        wrong = [n for n in args.numbers if not 1 <= n <= len(article.images)]
+        wrong = [n for n in args.numbers if not 1 <= n <= len(images)]
         if wrong:
-            raise HelpError(f"There is no image {wrong[0]}. The page has {len(article.images)}.")
+            raise HelpError(f"There is no image {wrong[0]}. The page has {len(images)}.")
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
         for step, n in enumerate(args.numbers, 1):
-            data, _, _ = get(article.images[n - 1]["url"], MAX_IMAGE)
+            data = download(images[n - 1])
             kind = extension(data)
             if not kind:
                 raise HelpError(f"Image {n} is not a PNG, JPEG, GIF or WebP file.")

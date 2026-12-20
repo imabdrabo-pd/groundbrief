@@ -4,7 +4,13 @@
 (function () {
   var doc = document;
   function all(selector, root) { return Array.prototype.slice.call((root || doc).querySelectorAll(selector)); }
-  function hide(el) { el.setAttribute('hidden', 'until-found'); } // the browser's own search can still find it
+  // Where the browser can search hidden text, let it. Older browsers would show such text, so hide it fully there.
+  var findable = 'onbeforematch' in doc.body;
+  function hide(el) { el.setAttribute('hidden', findable ? 'until-found' : ''); }
+  function hash() {
+    var raw = location.hash.slice(1);
+    try { return decodeURIComponent(raw); } catch (e) { return raw; }
+  }
 
   /* Long sections: one small tab per titled block */
   function split(section) {
@@ -105,7 +111,7 @@
     center(pages[index].link, moving);
   }
   function follow(first) {
-    var id = decodeURIComponent(location.hash.slice(1));
+    var id = hash();
     var target = id && doc.getElementById(id);
     var index = id ? -1 : 0;
     if (target) pages.forEach(function (p, i) { if (p.el.contains(target)) index = i; });
@@ -136,14 +142,19 @@
     var a = e.target.closest && e.target.closest('a[href^="#"]');
     if (!a || a.matches('.skip') || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a.hash === location.hash) return;
-    places[decodeURIComponent(location.hash.slice(1))] = scrollY;
+    places[hash()] = scrollY;
     clicked = true;
   });
   addEventListener('hashchange', function () { follow(false); });
   pages.forEach(function (p, i) {
     p.el.addEventListener('beforematch', function (e) { if (e.target === p.el) show(i); });
   });
-  addEventListener('resize', function () { center(pages[open].link); });
+  var width = innerWidth;
+  addEventListener('resize', function () {
+    if (innerWidth === width) { edges(); return; } // only a phone's address bar moving
+    width = innerWidth;
+    center(pages[open].link);
+  });
   follow(true);
 
   /* Print everything, unfolded */

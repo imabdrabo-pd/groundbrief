@@ -1,6 +1,7 @@
 """Offline tests for help_images.py."""
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -24,6 +25,51 @@ class HelpImages(unittest.TestCase):
         self.assertEqual(article.images[0]["heading"], "Add a patient")
         self.assertEqual(article.images[0]["text"], "Click Add:")
         self.assertEqual(article.images[0]["alt"], "The form")
+
+    def read(self, page):
+        article = hi.Article("https://help.example.com/x")
+        article.feed(page)
+        return [i["url"].rsplit("/", 1)[-1] for i in article.images], [i["url"].rsplit("/", 1)[-1] for i in article.skipped]
+
+    def test_doubtful_images_are_listed_apart_not_dropped(self):
+        self.assertEqual(self.read('<img src="/logout-dialog.png"><img src="/feature-flag.png"><img src="/tag-icons.png">'),
+                         (["logout-dialog.png"], ["feature-flag.png", "tag-icons.png"]))
+        self.assertEqual(self.read('<header><img src="/site.png"></header><article><header><img src="/first.png"></header></article>'),
+                         (["first.png"], ["site.png"]))
+
+    def test_compact_srcset_and_malformed_addresses(self):
+        self.assertEqual(self.read('<img src="a.png" srcset="a.png 300w,b.png 1200w"><img src="http://[bad"><img src="/c.png">')[0],
+                         ["b.png", "c.png"])
+
+    def test_falls_back_to_the_plain_image(self):
+        def get(url, limit):
+            if "big" in url:
+                raise hi.HelpError("gone")
+            return b"ok", url, None
+        with mock.patch.object(hi, "get", get):
+            self.assertEqual(hi.download({"url": "https://a/big.png", "fallback": "https://a/small.png"}), b"ok")
+
+    def test_redirects_follow_the_next_pages_robots_rules(self):
+        def get(url, limit):
+            return b"User-agent: *\nDisallow: /private/", url, None
+        request = hi.urllib.request.Request("https://a.example/x")
+        with mock.patch.object(hi, "get", get), mock.patch.object(hi, "check_url"):
+            with self.assertRaises(hi.HelpError):
+                hi.Redirects(True).redirect_request(request, None, 302, "", {}, "https://b.example/private/x")
+            self.assertTrue(hi.Redirects(True).redirect_request(request, None, 302, "", {}, "https://b.example/open"))
+
+    def test_connects_only_to_a_checked_address(self):
+        local = [(2, 1, 6, "", ("192.168.1.1", 0))]
+        with mock.patch.object(hi.socket, "getaddrinfo", return_value=local), \
+                mock.patch.object(hi.socket, "create_connection") as connect:
+            with self.assertRaises(hi.HelpError):
+                hi.connect_public(("a.example", 443), 15)
+            connect.assert_not_called()
+
+    def test_bad_addresses_give_a_message(self):
+        for url in ("http://[::1", "http://", "mailto:a"):
+            with self.assertRaises(hi.HelpError):
+                hi.check_url(url)
 
     def test_refuses_local_addresses(self):
         for url in ("http://127.0.0.1/x", "http://[::1]/", "http://10.0.0.1/", "http://169.254.169.254/", "file:///etc/hosts"):

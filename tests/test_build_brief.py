@@ -4,7 +4,9 @@ import contextlib
 import copy
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -141,6 +143,72 @@ class Validation(Base):
             self.assertIn("Error:", err.getvalue())
 
 
+    def test_wrong_types_are_errors_not_odd_pages(self):
+        cases = [
+            ("list", {"type": "list", "items": "ABC"}, "must be a list"),
+            ("null claim", {"type": "list", "items": [None]}, "must be text"),
+            ("no text", {"type": "list", "items": [{"evidence": "inferred"}]}, "must be text"),
+            ("how", {"type": "activities", "items": [
+                {"name": "n", "why": "w", "when": "x", "how": "ABC", "outcome": "o"}]}, "how must be a list"),
+            ("pain", {"type": "workflow", "unsolved": "u", "steps": [
+                {"who": "w", "action": "a", "pain": {"text": "x"}}]}, "pain must be plain text"),
+            ("row", {"type": "table", "caption": "c", "columns": ["a"], "rows": ["x"]}, "must be a list"),
+            ("blank", {"type": "text", "body": "  "}, "missing body"),
+        ]
+        for name, block, text in cases:
+            with self.subTest(name):
+                self.brief = copy.deepcopy(EXAMPLE)
+                self.brief["sections"]["market"].append(block)
+                self.assertError(text)
+        self.brief = copy.deepcopy(EXAMPLE)
+        self.brief["summary"]["points"] = "ABC"
+        self.assertError("summary.points must be a list")
+
+    def test_planned_product_is_not_in_the_scorecard(self):
+        self.brief["meta"]["product"]["status"] = "planned"
+        del self.find("scorecard")["own"]
+        self.assertError("has not shipped yet")
+
+    def test_arabic_names_print_where_the_default_encoding_lacks_them(self):
+        path = self.dir / "b.json"
+        text = json.dumps(ARABIC, ensure_ascii=False).replace("Slotwise", "\u0645\u0648\u0639\u062f")
+        path.write_text(text, "utf-8")
+        run = subprocess.run([sys.executable, "-B", bb.__file__, str(path)], capture_output=True,
+                             env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(path.with_suffix(".html").is_file())
+
+
+class Public(Base):
+    def test_private_sources_and_takeaways_are_left_out(self):
+        self.brief["sources"].insert(0, {"id": "private", "title": "PRIVATE BOARD DECK"})
+        for block in self.brief["sections"]["market"]:
+            block["internal"] = True
+        self.brief["sections"]["market"][0].update(evidence="sourced", sources=["private"])
+        self.brief["takeaways"]["market"] = "We earn SECRET from this segment."
+        self.assertIn("SECRET", self.render())
+        out = self.render(public=True)
+        for text in ("SECRET", "PRIVATE BOARD DECK"):
+            self.assertNotIn(text, out)
+        self.assertIn(bb.LABELS["section_removed"], out)
+        page = Page(out)
+        for href in page.hrefs:
+            if href.startswith("#"):
+                self.assertIn(href[1:], page.ids)
+
+    def test_public_build_has_its_own_name_and_language_link(self):
+        path = self.dir / "b.json"
+        path.write_text(json.dumps(self.brief))
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(bb.main([str(path)]), 0)
+            internal = (self.dir / "b.html").read_text("utf-8")
+            self.assertEqual(bb.main([str(path), "--public"]), 0)
+        self.assertEqual((self.dir / "b.html").read_text("utf-8"), internal)
+        self.assertIn('href="appointment-no-shows.ar.public.html"', (self.dir / "b.public.html").read_text("utf-8"))
+        self.assertIn("with --public too", err.getvalue())
+
+
 class Languages(Base):
     def test_language_must_be_chosen(self):
         del self.brief["meta"]["lang"]
@@ -196,6 +264,10 @@ class Rendering(Base):
         self.assertNotIn("<script>alert", out)
         self.assertNotIn('href="javascript', out)
         self.assertIn("<strong>ok</strong>", out)
+
+    def test_links_may_contain_brackets(self):
+        self.assertEqual(bb.inline("([x](https://a.b/c_(d)))"), '(<a href="https://a.b/c_(d)">x</a>)')
+        self.assertEqual(bb.inline("[x](https://a.b/c)."), '<a href="https://a.b/c">x</a>.')
 
     def test_detail_is_folded_but_present(self):
         out = self.render()
