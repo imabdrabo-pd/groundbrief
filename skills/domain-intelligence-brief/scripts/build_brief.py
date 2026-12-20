@@ -45,7 +45,7 @@ SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
 # Every fixed word on the page. meta.labels can override any of them.
 LABELS = {
-    "kind": "Domain intelligence brief", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
+    "kind": "Domain intelligence brief", "made": "Made by", "maker": "Mahmoud Abdrabo", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
     "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
     "designer": "Designer", "pm": "Product manager",
     "blind_spot": "Common blind spot", "blind_spot_designer": "Designers tend to skip this one.",
@@ -94,7 +94,7 @@ SECTION_TITLES_AR = {
 }
 
 LABELS_AR = {
-    "kind": "موجز دراسة المجال", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
+    "kind": "موجز دراسة المجال", "made": "صنعه", "maker": "محمود عبد ربه", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
     "market": "السوق", "product": "المنتج", "role": "كُتب لـ", "date": "التاريخ",
     "designer": "مصمم المنتج", "pm": "مدير المنتج",
     "blind_spot": "نقطة عمياء شائعة", "blind_spot_designer": "كثيرًا ما يتجاوز المصممون هذا القسم.",
@@ -765,11 +765,12 @@ class Renderer:
 </head>
 <body>
 <a class="skip" href="#main">{self.t('skip')}</a>
-<header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div class="cover-main"><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><div class="cover-marks" aria-hidden="true"><i></i><i></i><i></i></div></div><dl class="facts">{facts_html}</dl></div></header>
+<header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
 <nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
 <main id="main" tabindex="-1">{summary_html}{meter}{body}</main>
 </div>
+<footer class="wrap made"><p>{self.t('made')} <a href="https://imabdrabo.com">{self.t('maker')}</a></p></footer>
 <dialog class="lightbox" aria-labelledby="lb-title"><div class="lb-bar"><p id="lb-title"></p><button type="button">{self.t('close')}</button></div><div class="lb-view" tabindex="0" role="region" aria-labelledby="lb-title"><img alt=""></div></dialog>
 <script>
 {js}</script>

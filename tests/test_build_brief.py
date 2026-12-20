@@ -259,5 +259,13 @@ class Contrast(unittest.TestCase):
         self.assertGreaterEqual(self.ratio("lime", "ink"), 4.5)
 
 
+class Credit(unittest.TestCase):
+    def test_both_languages_credit_the_maker_with_a_link(self):
+        root = Path(__file__).resolve().parent.parent / "examples"
+        for name, maker in (("appointment-no-shows.html", "Mahmoud Abdrabo"), ("appointment-no-shows.ar.html", "محمود عبد ربه")):
+            page = (root / name).read_text(encoding="utf-8")
+            self.assertIn(f'<a href="https://imabdrabo.com">{maker}</a>', page)
+
+
 if __name__ == "__main__":
     unittest.main()

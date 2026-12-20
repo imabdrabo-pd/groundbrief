@@ -37,24 +37,25 @@ main:focus, .sources li:focus { outline: none; box-shadow: none; }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; padding-block: 1.25rem 3rem; }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 
-/* Cover. The three shapes are the evidence marks used inside: sourced, inferred, needs checking. */
+/* Cover. The same fading grid and soft lime glow as imabdrabo.com. */
 header.wrap { padding-top: 1.25rem; }
 .hero { background: var(--ink); color: #d6d6d6; padding: clamp(1.25rem, 3.5vw, 2.75rem); display: flex; flex-direction: column; gap: clamp(2.5rem, 7vw, 5.5rem); overflow: hidden; }
+.hero { position: relative; isolation: isolate; }
+.hero::before, .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hero::before {
+  background: linear-gradient(rgba(255, 255, 255, .1) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(255, 255, 255, .1) 1px, transparent 1px) 0 0 / 64px 64px;
+  -webkit-mask: radial-gradient(ellipse 75% 85% at 60% 30%, #000 30%, transparent 78%);
+  mask: radial-gradient(ellipse 75% 85% at 60% 30%, #000 30%, transparent 78%);
+}
+.hero::after { background: radial-gradient(circle 24rem at 78% 22%, rgba(225, 248, 107, .16), rgba(225, 248, 107, .09) 35%, rgba(225, 248, 107, .03) 70%, transparent); }
+[dir=rtl] .hero::before, [dir=rtl] .hero::after { transform: scaleX(-1); }
 .cover-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 500; }
 .switch a { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem 1.25rem; background: var(--body); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600; }
 .switch a:hover { background: var(--lime); color: var(--ink); }
-.cover-main { display: flex; justify-content: space-between; align-items: center; gap: 2rem 3rem; }
-.hero h1 { color: #fff; font-size: clamp(2.25rem, 6.2vw, 4.75rem); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; max-width: 14ch; }
+.hero h1 { color: #fff; font-size: clamp(2.25rem, 6.2vw, 4.75rem); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; max-width: 16ch; }
 .hero .sub { font-size: clamp(1.0625rem, 1.7vw, 1.25rem); line-height: 1.55; max-width: 46ch; margin-top: 1.25rem; }
 .hero strong, .hero .sub a { color: #fff; }
 .hero :focus-visible { outline-color: var(--lime); box-shadow: none; }
-.cover-marks { display: flex; flex: none; }
-.cover-marks i { width: clamp(6rem, 12vw, 10rem); aspect-ratio: 1; border-radius: 50%; }
-.cover-marks i + i { margin-inline-start: clamp(-3rem, -3.4vw, -1.75rem); }
-.cover-marks i:nth-child(1) { background: var(--lime); z-index: 2; }
-.cover-marks i:nth-child(2) { background: linear-gradient(90deg, #a5a5a5 50%, #434343 50%); z-index: 1; }
-.cover-marks i:nth-child(3) { border: 2px dashed #a5a5a5; }
-.cover-marks i:nth-child(-n+2) { position: relative; box-shadow: 0 0 0 6px var(--ink); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem 2rem; padding-top: 1.25rem; border-top: 1px solid var(--muted); }
 .facts dt { font-size: .875rem; font-weight: 400; color: #a5a5a5; }
 .facts dd { color: var(--lime); font-weight: 600; line-height: 1.4; }
@@ -294,7 +295,6 @@ dt { font-size: .9375rem; font-weight: 400; color: var(--muted); }
   .workflow > li { padding-inline-start: 1.25rem; padding-top: 3.75rem; }
   .workflow dl > div, .opps dl > div { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: 1fr 1fr; }
-  .cover-marks { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (forced-colors: active) {
@@ -302,7 +302,12 @@ dt { font-size: .9375rem; font-weight: 400; color: var(--muted); }
   .hero, .toc, .summary, .evidence, .sec, .workflow > li, .flow, .q, .mechanics article, .opps > li, .more { border: 1px solid; }
   .toc a[aria-current] { outline: 2px solid; }
 }
+/* Credit */
+.made { padding-block: .5rem 2.5rem; text-align: center; color: var(--muted); }
+.made a { display: inline-block; padding-block: .375rem; color: var(--strong); font-weight: 600; text-underline-offset: .2em; }
+
 @media print {
+  .hero::before { display: none; } /* PDF printing blurs the thin grid lines */
   h1, h2, h3, h4, .point { break-inside: avoid; }
   p, li { orphans: 3; widows: 3; }
   @page { margin: 14mm; }

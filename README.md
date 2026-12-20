@@ -4,7 +4,7 @@ A Claude skill that researches a product domain before you design for it. Give i
 
 Made for product designers and product managers.
 
-![A sample brief: a dark cover with the title and three circles, then white cards on a light gray page, with a numbered contents list beside a one-line finding and its key points](docs/preview.png)
+![A sample brief: a dark cover with a faint grid and lime glow, then white cards on a light gray page, with a numbered contents list beside a one-line finding and its key points](docs/preview.png)
 
 ## What you get
 
