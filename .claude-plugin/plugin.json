@@ -1,10 +1,10 @@
 {
-  "name": "domain-intelligence-brief",
-  "version": "2.0.0",
-  "description": "Research a product domain and build an accessible, evidence-marked brief for designers and product managers.",
+  "name": "groundbrief",
+  "version": "2.1.0",
+  "description": "Domain and feature research for product designers and PMs. Builds a clear brief with every key claim marked, in English or Arabic.",
   "author": { "name": "Mahmoud Abdrabo", "url": "https://github.com/imabdrabo-pd" },
-  "homepage": "https://github.com/imabdrabo-pd/Domain-Features-Context-Brief",
-  "repository": "https://github.com/imabdrabo-pd/Domain-Features-Context-Brief",
+  "homepage": "https://github.com/imabdrabo-pd/groundbrief",
+  "repository": "https://github.com/imabdrabo-pd/groundbrief",
   "license": "MIT",
   "keywords": ["product-design", "product-management", "ux-research", "discovery", "competitive-analysis"]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Domain Intelligence Brief: brief.json -> one self-contained HTML file.
+"""Build a GroundBrief: brief.json -> one self-contained HTML file.
 
     python3 build_brief.py brief.json -o brief.html    build
     python3 build_brief.py brief.json --check          validate and print scores only
@@ -47,7 +47,7 @@ SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
 # Every fixed word on the page. meta.labels can override any of them.
 LABELS = {
-    "kind": "Domain intelligence brief", "made": "Made by", "previous_tab": "Previous", "next_tab": "Next", "maker": "Mahmoud Abdrabo", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
+    "kind": "GroundBrief: domain and feature research", "made": "Made by", "previous_tab": "Previous", "next_tab": "Next", "maker": "Mahmoud Abdrabo", "skip": "Skip to the brief", "contents": "Contents", "summary": "In short",
     "market": "Market", "product": "Product", "role": "Written for", "date": "Date",
     "designer": "Designer", "pm": "Product manager",
     "blind_spot": "Common blind spot", "blind_spot_designer": "Designers tend to skip this one.",
@@ -97,7 +97,7 @@ SECTION_TITLES_AR = {
 }
 
 LABELS_AR = {
-    "kind": "موجز دراسة المجال", "made": "صنعه", "previous_tab": "السابق", "next_tab": "التالي", "maker": "محمود عبد ربه", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
+    "kind": "GroundBrief: أبحاث المجالات والميزات", "made": "صنعه", "previous_tab": "السابق", "next_tab": "التالي", "maker": "محمود عبد ربه", "skip": "انتقل إلى الموجز", "contents": "المحتويات", "summary": "الخلاصة",
     "market": "السوق", "product": "المنتج", "role": "كُتب لـ", "date": "التاريخ",
     "designer": "مصمم المنتج", "pm": "مدير المنتج",
     "blind_spot": "نقطة عمياء شائعة", "blind_spot_designer": "كثيرًا ما يتجاوز المصممون هذا القسم.",
@@ -922,7 +922,7 @@ def load(path):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Build a Domain Intelligence Brief from JSON.")
+    parser = argparse.ArgumentParser(description="Build a GroundBrief from JSON.")
     parser.add_argument("brief", help="path to brief.json")
     parser.add_argument("-o", "--output", help="HTML file to write (default: next to the JSON)")
     parser.add_argument("--check", action="store_true", help="validate and print scores, write nothing")

@@ -5,7 +5,7 @@ from unittest import mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills/domain-intelligence-brief/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills/research/scripts"))
 import help_images as hi  # noqa: E402
 
 PAGE = """<title>Use the list</title><header><img src="/brand.png"></header>

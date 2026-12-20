@@ -25,7 +25,7 @@ import urllib.robotparser
 from html.parser import HTMLParser
 from pathlib import Path
 
-AGENT = "Mozilla/5.0 (compatible; domain-intelligence-brief/2.0)"
+AGENT = "Mozilla/5.0 (compatible; groundbrief/2.1)"
 MAX_PAGE, MAX_IMAGE = 8_000_000, 15_000_000
 MAX_WIDTH = 1400
 # Whole words only, so "logout" is not taken for a logo.
@@ -132,7 +132,7 @@ def check_robots(url):
         return  # no readable robots.txt
     rules = urllib.robotparser.RobotFileParser()
     rules.parse(data.decode("utf-8", "replace").splitlines())
-    if not rules.can_fetch("domain-intelligence-brief", url):
+    if not rules.can_fetch("groundbrief", url):
         raise HelpError(f"{parts.netloc} asks automated tools not to read this page. Use another source.")
 
 

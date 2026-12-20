@@ -4,9 +4,9 @@
   "owner": { "name": "Mahmoud Abdrabo", "url": "https://github.com/imabdrabo-pd" },
   "plugins": [
     {
-      "name": "domain-intelligence-brief",
+      "name": "groundbrief",
       "source": "./",
-      "description": "Research a product domain and build an accessible, evidence-marked brief for designers and product managers."
+      "description": "Domain and feature research for product designers and PMs. Builds a clear brief with every key claim marked, in English or Arabic."
     }
   ]
 }

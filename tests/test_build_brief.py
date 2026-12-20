@@ -10,12 +10,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(ROOT / "skills/domain-intelligence-brief/scripts"))
+sys.path.insert(0, str(ROOT / "skills/research/scripts"))
 import build_brief as bb  # noqa: E402
 
 EXAMPLE = json.loads((ROOT / "examples/appointment-no-shows.json").read_text("utf-8"))
@@ -322,13 +323,23 @@ class Contrast(unittest.TestCase):
         return (hi + .05) / (lo + .05)
 
     def test_pairs(self):
-        css = (ROOT / "skills/domain-intelligence-brief/assets/brief.css").read_text("utf-8")
+        css = (ROOT / "skills/research/assets/brief.css").read_text("utf-8")
         self.vars = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css))
         for surface in ("page", "card", "panel", "panel-strong", "lime-soft"):
             for text in ("muted", "body", "strong", "ink"):
                 self.assertGreaterEqual(self.ratio(text, surface), 4.5, (text, surface))
             self.assertGreaterEqual(self.ratio("edge", surface), 3, ("edge", surface))
         self.assertGreaterEqual(self.ratio("lime", "ink"), 4.5)
+
+
+class Download(unittest.TestCase):
+    def test_zip_is_up_to_date_and_has_its_own_name(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import pack
+        with zipfile.ZipFile(pack.TARGET) as archive:
+            packed = {name: archive.read(name) for name in archive.namelist()}
+        self.assertEqual(packed, pack.contents(), "run: python3 tools/pack.py")
+        self.assertIn(b"\nname: groundbrief\n", packed["groundbrief/SKILL.md"])
 
 
 class Credit(unittest.TestCase):

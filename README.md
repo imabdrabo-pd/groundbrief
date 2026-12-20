@@ -1,8 +1,8 @@
-# Domain Intelligence Brief
+# GroundBrief
 
-A Claude skill that researches a product domain before you design for it. Give it a feature and a market. It returns a brief on how people do the job today, who already solves it and how, what is still unproven, and what to do next.
+**Domain and feature research for product designers and PMs.**
 
-Made for product designers and product managers.
+A research skill for Claude. Use it before you design, for a whole domain or one specific feature. Tell it the topic and the market, and it returns a brief on how people do the job today, who already solves it and how, what is still unproven, and what to do next.
 
 ![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points and how many claims are sourced](docs/example-summary.png)
 
@@ -51,7 +51,7 @@ This sample answers "I'm starting work on appointment no-shows for dental clinic
 
 For claude.ai and the Claude desktop app. Skills work on every plan, including Free.
 
-1. [Download the skill](https://github.com/imabdrabo-pd/Domain-Features-Context-Brief/raw/main/download/domain-intelligence-brief.zip). Keep it as a ZIP file.
+1. [Download the skill](https://github.com/imabdrabo-pd/groundbrief/raw/main/download/groundbrief.zip). Keep it as a ZIP file.
 2. In **Settings > Capabilities**, turn on **Code execution and file creation**. Some accounts call it **Create and edit files**.
 3. Click **Plugins** in the sidebar, or go to [claude.ai/plugins](https://claude.ai/plugins).
 4. Click **Add**, choose **Upload plugin** and select the ZIP file.
@@ -66,23 +66,23 @@ On a Team or Enterprise plan, an owner may need to allow skills first. Claude's 
 Run these two commands inside Claude Code, one at a time:
 
 ```
-/plugin marketplace add imabdrabo-pd/Domain-Features-Context-Brief
+/plugin marketplace add imabdrabo-pd/groundbrief
 ```
 
 ```
-/plugin install domain-intelligence-brief@abdrabo-skills
+/plugin install groundbrief@abdrabo-skills
 ```
 
 Or run them from your terminal:
 
 ```bash
-claude plugin marketplace add imabdrabo-pd/Domain-Features-Context-Brief
-claude plugin install domain-intelligence-brief@abdrabo-skills
+claude plugin marketplace add imabdrabo-pd/groundbrief
+claude plugin install groundbrief@abdrabo-skills
 ```
 
-Start a new session and ask for a brief, or type `/domain-intelligence-brief:domain-intelligence-brief`.
+Start a new session and ask for a brief, or type `/groundbrief:research`.
 
-**Without the plugin:** copy the folder `skills/domain-intelligence-brief` into `~/.claude/skills/`.
+**Without the plugin:** [download the ZIP](https://github.com/imabdrabo-pd/groundbrief/raw/main/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
 
 ## What it needs
 
@@ -92,7 +92,13 @@ In Claude Code, building the page needs Python 3.8 or later and nothing else. We
 
 Ask in your own words:
 
-> I'm starting work on appointment reminders for independent dental clinics. Brief me.
+**A whole domain**
+
+> Research appointment booking for independent dental clinics.
+
+**One specific feature**
+
+> I'm starting work on waiting lists for dental clinics. Brief me.
 
 Claude asks which language you want and confirms the domain, market, product, role and format, all in one message. Then it gets to work. Word and Markdown are available too.
 
@@ -102,7 +108,7 @@ The page is built toward WCAG 2.2 AA. Text contrast is at least 4.5:1, and no me
 
 ## Make it yours
 
-Colors are variables at the top of [`assets/brief.css`](skills/domain-intelligence-brief/assets/brief.css). The tests check contrast, so run them after a change:
+Colors are variables at the top of [`assets/brief.css`](skills/research/assets/brief.css). The tests check contrast, so run them after a change:
 
 ```bash
 python3 -m unittest discover tests
@@ -111,13 +117,13 @@ python3 -m unittest discover tests
 To rebuild a sample:
 
 ```bash
-python3 skills/domain-intelligence-brief/scripts/build_brief.py examples/appointment-no-shows.json
+python3 skills/research/scripts/build_brief.py examples/appointment-no-shows.json
 ```
 
 After changing the skill, recreate the zip:
 
 ```bash
-(cd skills && rm -f ../download/domain-intelligence-brief.zip && zip -rqX ../download/domain-intelligence-brief.zip domain-intelligence-brief -x '*/__pycache__/*' '*.DS_Store')
+python3 tools/pack.py
 ```
 
 ## Good to know
