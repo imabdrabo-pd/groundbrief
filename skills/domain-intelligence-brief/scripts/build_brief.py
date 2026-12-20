@@ -774,7 +774,7 @@ class Renderer:
 <a class="skip" href="#main">{self.t('skip')}</a>
 <header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
-<nav class="toc" aria-label="{self.t('contents')}"><details open><summary><span>{self.t('contents')}</span><b class="now"></b></summary><ol>{nav}</ol></details></nav>
+<nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
 <main id="main" tabindex="-1"><div class="opening">{summary_html}{meter}</div>{body}
 <nav class="pager" aria-label="{self.t('previous_tab')}, {self.t('next_tab')}" hidden><a class="prev" href="#summary"><small>{self.t('previous_tab')}</small><b></b></a><a class="next" href="#summary"><small>{self.t('next_tab')}</small><b></b></a></nav></main>
 </div>
