@@ -4,7 +4,7 @@
 
 A research skill for Claude. Use it before you design, for a whole domain or one specific feature. Tell it the topic and the market, and it returns a brief on how people do the job today, who already solves it and how, what is still unproven, and what to do next.
 
-![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points and how many claims are sourced](docs/example-summary.png)
+![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points and how many claims are sourced](docs/groundbrief-cover.png)
 
 **[See an example](#what-a-brief-looks-like)** · **[Install in Claude](#install-in-claude)** · **[Install in Claude Code](#install-in-claude-code)**
 
@@ -43,7 +43,7 @@ This sample answers "I'm starting work on appointment no-shows for dental clinic
 
 **In Arabic.** The same brief, laid out right to left.
 
-![The same sample brief in Arabic, laid out right to left](docs/preview-ar.png)
+![The same sample brief in Arabic, laid out right to left](docs/groundbrief-cover-ar.png)
 
 **Try the full sample:** open the [English](examples/appointment-no-shows.html) or [Arabic](examples/appointment-no-shows.ar.html) file here on GitHub and click the download button above the code. Then open the downloaded file in your browser. Keep both in one folder if you want the language switch to work.
 
