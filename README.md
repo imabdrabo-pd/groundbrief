@@ -51,7 +51,7 @@ This sample answers "I'm starting work on appointment no-shows for dental clinic
 
 For claude.ai and the Claude desktop app. Skills work on every plan, including Free.
 
-1. [Download the skill](https://github.com/imabdrabo-pd/groundbrief/raw/main/download/groundbrief.zip). Keep it as a ZIP file.
+1. [Download the skill](https://github.com/imabdrabo-pd/groundbrief/releases/latest/download/groundbrief.zip). Keep it as a ZIP file.
 2. In **Settings > Capabilities**, turn on **Code execution and file creation**. Some accounts call it **Create and edit files**.
 3. Click **Plugins** in the sidebar, or go to [claude.ai/plugins](https://claude.ai/plugins).
 4. Click **Add**, choose **Upload plugin** and select the ZIP file.
@@ -82,7 +82,7 @@ claude plugin install groundbrief@abdrabo-skills
 
 Start a new session and ask for a brief, or type `/groundbrief:research`.
 
-**Without the plugin:** [download the ZIP](https://github.com/imabdrabo-pd/groundbrief/raw/main/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
+**Without the plugin:** [download the ZIP](https://github.com/imabdrabo-pd/groundbrief/releases/latest/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
 
 ## What it needs
 
