@@ -83,7 +83,25 @@ claude plugin install groundbrief@abdrabo-skills
 
 Start a new session and ask for a brief, or type `/groundbrief:research`.
 
-**Without the plugin:** [download the ZIP](https://github.com/imabdrabo-pd/groundbrief/releases/latest/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
+### Get new versions automatically
+
+Claude Code leaves automatic updates off for plugins like this one. Turn them on once:
+
+1. Type `/plugin` inside Claude Code and open the **Marketplaces** tab.
+2. Select `abdrabo-skills` and turn on auto-update.
+
+New versions then install in the background, and you get them the next time you start Claude Code. To update by hand instead, run these in your terminal:
+
+```bash
+claude plugin marketplace update abdrabo-skills
+claude plugin update groundbrief@abdrabo-skills
+```
+
+A ZIP file doesn't update itself. Download the new one and add it again.
+
+### Without the plugin
+
+[Download the ZIP](https://github.com/imabdrabo-pd/groundbrief/releases/latest/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
 
 ## What it needs
 
