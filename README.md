@@ -4,7 +4,7 @@
 
 A research skill for Claude. Use it before you design, for a whole domain or one specific feature. Tell it the topic and the market, and it returns a brief on how people do the job today, who already solves it and how, what is still unproven, and what to do next.
 
-![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points and how many claims are sourced](docs/groundbrief-cover.png)
+![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points with short labels and how many claims are sourced](docs/groundbrief-cover.png)
 
 **[See an example](#what-a-brief-looks-like)** · **[Install in Claude](#install-in-claude)** · **[Install in Claude Code](#install-in-claude-code)**
 
@@ -13,13 +13,14 @@ A research skill for Claude. Use it before you design, for a whole domain or one
 One HTML file that works offline, with nine sections: domain overview, users, current behavior, workflow map, competitive analysis, business model, market and constraints, SWOT, and next steps.
 
 - **One section at a time.** Sections open as tabs, so nobody faces a wall of text. Links, Back and your browser's search still work, and printing gives the full brief.
-- **The point first.** Every section opens with the one sentence to remember. Deeper detail stays folded until you want it.
-- **Real competitor screens.** Claude finds each competitor's help articles and FAQs, saves the screens that show the feature, and lays them out as step-by-step flows. If there are none, the brief says where it looked.
+- **The point first.** Every section opens with the one sentence to remember. Each part sits in its own card, and deeper detail stays folded until you want it.
+- **Real competitor screens.** Claude studies three direct competitors and one from another industry. For the two strongest, it finds help articles and FAQs, saves up to three screens each, and lays them out as step-by-step flows. If there are none, the brief says where it looked.
 - **Evidence marks.** Key claims are marked sourced, inferred or needs checking, and the page opens with how many there are of each.
 - **Honest scores.** Competitor scores are calculated from a feature table. A feature nobody could confirm widens the range instead of counting as missing.
 - **An order that fits your role.** Designers start with users, PMs start with the market. Both get every section, with their common blind spot pointed out.
 - **English or Arabic.** You choose one or both. English reads left to right and Arabic right to left, with a switch at the top when you ask for both.
-- **A shareable version.** One option leaves out competitor screenshots and anything marked internal.
+- **Arabic sources for Arab markets.** For Arabic-speaking markets, Claude is told to search in Arabic too, starting with local regulators and statistics offices.
+- **A shareable version.** One option leaves out competitor screenshots, your own product's score and anything marked internal.
 
 ## What a brief looks like
 
@@ -86,7 +87,7 @@ Start a new session and ask for a brief, or type `/groundbrief:research`.
 
 ## What it needs
 
-In Claude Code, building the page needs Python 3.8 or later and nothing else. Web access makes the research much better. Competitor screens come from public help articles. A browser or a design reference tool such as Mobbin helps when a site can't be read directly.
+In Claude Code, building the page needs Python 3.8 or later and nothing else. Web access makes the research much better. Competitor screens come from public help articles. A browser helps when a site can't be read directly.
 
 ## Use
 

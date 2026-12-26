@@ -118,14 +118,58 @@ class Validation(Base):
         del self.brief["takeaways"]["market"]
         self.assertError("takeaways.market is missing")
 
-    def test_direct_competitors_need_screens(self):
+    def test_two_direct_competitors_need_screens(self):
         items = self.find("screens")["items"]
+        self.assertEqual({i["competitor"] for i in items}, {"Slotwise", "Dentaflow"})
         items[:] = [i for i in items if i["competitor"] != "Slotwise"]
-        self.assertError("No screens for Slotwise")
+        self.assertError("Show screens for the 2 strongest")
+        items.append({**items[0], "competitor": "TableTurn", "kind": "indirect"})
+        self.assertError("Show screens for the 2 strongest")
+
+    def test_a_market_with_one_competitor_needs_one_set_of_screens(self):
+        mechanics, screens = self.find("mechanics"), self.find("screens")
+        mechanics["items"] = mechanics["items"][:1]
+        screens["items"] = screens["items"][:1]
+        self.assertEqual(self.errors(), [])
+
+    def test_more_than_the_set_amount_is_warned_about(self):
+        mechanics, screens = self.find("mechanics")["items"], self.find("screens")["items"]
+        mechanics += [{**mechanics[0], "name": "Extra"}, {**mechanics[3], "name": "Other"}]
+        (self.dir / "x.png").write_bytes(PNG)
+        for screen in screens:
+            screen.pop("missing_reason", None)
+            screen.update(src="x.png", alt="A list of patients.", url="https://example.com/help")
+        screens += [screens[0]] * 3 + [{**screens[0], "competitor": "Clinic One"}]
+        errors, warnings = bb.validate(self.brief, self.dir)
+        self.assertEqual(errors, [])
+        for text in ("4 direct competitors instead of 3", "2 indirect competitors instead of 1",
+                     "3 products have screens", "Slotwise has 4 screens"):
+            self.assertTrue(any(text in w for w in warnings), (text, warnings))
+
+    def test_the_schema_examples_of_screens_are_accepted(self):
+        text = (ROOT / "skills/research/references/schema.md").read_text("utf-8")
+        screens = [json.loads(b) for b in re.findall(r"```json\n(\{.*?\})\n```", text, re.S) if '"competitor"' in b and '"job"' in b]
+        self.assertEqual([("src" in s, "missing_reason" in s) for s in screens], [(True, False), (False, True)])
+        for screen in screens:
+            self.assertEqual([k for k in bb.ITEM_REQUIRED["screens"] if not screen.get(k)], [])
 
     def test_unsafe_source_url(self):
         self.brief["sources"][0]["url"] = "javascript:alert(1)"
         self.assertError("must start with http")
+
+    def test_next_product_can_show_screens_for_one_that_has_none(self):
+        items = self.find("screens")["items"]
+        (self.dir / "x.png").write_bytes(PNG)
+        picture = {"src": "x.png", "alt": "A list of patients.", "url": "https://example.com/help", "article": "Help"}
+        shown = {k: v for k, v in items[0].items() if k != "missing_reason"}
+        listed = list(dict.fromkeys(i["competitor"] for i in items))
+        spare = next(m["name"] for m in self.find("mechanics")["items"]
+                     if m["kind"] == "direct" and m["name"] not in listed)
+        gap = next(i for i in items if i["competitor"] == listed[1])
+        self.find("screens")["items"] = [{**shown, **picture}, gap, {**shown, **picture, "competitor": spare}]
+        errors, warnings = bb.validate(self.brief, self.dir)
+        self.assertEqual(errors, [])
+        self.assertFalse([w for w in warnings if "products have screens" in w], warnings)
 
     def test_screens_need_alt_url_and_file(self):
         item = self.find("screens")["items"][1]
@@ -170,6 +214,41 @@ class Validation(Base):
         del self.find("scorecard")["own"]
         self.assertError("has not shipped yet")
 
+    def test_a_brief_with_no_evidence_marks_is_warned_about(self):
+        def strip(node):
+            if isinstance(node, dict):
+                node.pop("evidence", None)
+                node = list(node.values())
+            for value in node if isinstance(node, list) else []:
+                strip(value)
+        strip(self.brief["sections"])
+        strip(self.brief["takeaways"])
+        errors, warnings = bb.validate(self.brief, self.dir)
+        self.assertEqual(errors, [])
+        self.assertTrue(any("evidence mark" in w for w in warnings), warnings)
+
+    def test_a_product_is_scored_once(self):
+        self.find("scorecard")["products"].append("Slotwise")
+        self.assertError("Slotwise is in products more than once")
+
+    def test_wrong_structure_says_where(self):
+        cases = [
+            (lambda b: b["sections"]["market"].append("x"), "market[3] must be an object"),
+            (lambda b: b["sections"].update(users={}), "sections.users must be a list"),
+            (lambda b: b.update(sources={"s1": 1}), "sources must be a list"),
+            (lambda b: b["sources"].append("s9"), "sources[5] must be an object"),
+            (lambda b: b["meta"].update(product="Acme"), "meta.product must be an object"),
+            (lambda b: b["summary"].update(sources="s1"), "summary.sources must be a list"),
+            (lambda b: self.find("map").update(x="Manual"), ".x must be an object"),
+            (lambda b: self.find("scorecard")["products"].append(5), "products[4] must be a product name"),
+            (lambda b: self.find("scorecard")["features"][0].update(scores=["full"]), "features[0].scores must be"),
+        ]
+        for change, text in cases:
+            with self.subTest(text):
+                self.brief = copy.deepcopy(EXAMPLE)
+                change(self.brief)
+                self.assertError(text)
+
     def test_arabic_names_print_where_the_default_encoding_lacks_them(self):
         path = self.dir / "b.json"
         text = json.dumps(ARABIC, ensure_ascii=False).replace("Slotwise", "\u0645\u0648\u0639\u062f")
@@ -197,6 +276,54 @@ class Public(Base):
             if href.startswith("#"):
                 self.assertIn(href[1:], page.ids)
 
+    def test_own_score_never_reaches_the_shareable_page(self):
+        for name, brief in (("en", EXAMPLE), ("ar", ARABIC)):
+            with self.subTest(name):
+                self.brief = copy.deepcopy(brief)
+                before = copy.deepcopy(self.brief)
+                block = self.find("scorecard")
+                self.assertFalse(block.get("internal"))
+                inside, out = self.render(), self.render(public=True)
+                self.assertEqual(self.brief, before, "the brief itself must not change")
+                for text in ('<span class="bar-name">Brightbook', '<th scope="col" role="columnheader">Brightbook</th>',
+                             'data-label="Brightbook"',
+                             "chip-own\">", "<b>18%</b>", "<strong>18%</strong>", "width:18%"):
+                    self.assertIn(text, inside)
+                    self.assertNotIn(text, out)
+                for rival, score in (("Slotwise", 59), ("Dentaflow", 43), ("Clinic One", 27)):
+                    self.assertIn(f'<span class="bar-name">{rival}', out)
+                    self.assertIn(f"<strong>{score}%</strong>", out)
+                matrix = out.split('class="matrix">')[1].split("</table>")[0]
+                self.assertEqual(matrix.count('<span class="sc '), 3 * len(block["features"]))
+                page = Page(out)
+                self.assertEqual((page.problems, page.stack), ([], []))
+
+    def test_only_the_full_version_says_to_keep_it_in_the_team(self):
+        for name, brief, labels in (("en", EXAMPLE, bb.LABELS), ("ar", ARABIC, bb.LABELS_AR)):
+            with self.subTest(name):
+                self.brief = copy.deepcopy(brief)
+                note = bb.esc(labels["team_only_note"])
+                self.assertIn(note, self.render())
+                self.assertNotIn(note, self.render(public=True))
+
+    def test_no_reminder_when_the_brief_judges_no_product(self):
+        self.brief["meta"]["product"] = {"status": "none"}
+        card, swot = self.find("scorecard"), self.find("swot")
+        own = card.pop("own")
+        card["products"].remove(own)
+        for feature in card["features"]:
+            del feature["scores"][own]
+        del swot["strengths"], swot["weaknesses"]
+        self.assertNotIn(bb.esc(bb.LABELS["team_only_note"]), self.render())
+
+    def test_scorecard_with_only_the_own_product_is_left_out(self):
+        block = self.find("scorecard")
+        block["products"] = [block["own"]]
+        for feature in block["features"]:
+            feature["scores"] = {block["own"]: feature["scores"][block["own"]]}
+        self.assertIn("b-scorecard", self.render().split("<body>")[1])
+        self.assertNotIn("b-scorecard", self.render(public=True).split("<body>")[1])
+
     def test_public_build_has_its_own_name_and_language_link(self):
         path = self.dir / "b.json"
         path.write_text(json.dumps(self.brief))
@@ -218,6 +345,15 @@ class Languages(Base):
     def test_text_must_match_the_language(self):
         self.brief["meta"].update(lang="ar", alternate=None)
         self.assertError("written in another language")
+
+    def test_every_section_must_match_the_language(self):
+        for brief, other in ((ARABIC, EXAMPLE), (EXAMPLE, ARABIC)):
+            for key in bb.SECTION_TITLES:
+                for part in ("sections", "takeaways"):
+                    with self.subTest(brief["meta"]["lang"], key=key, part=part):
+                        self.brief = copy.deepcopy(brief)
+                        self.brief[part][key] = copy.deepcopy(other[part][key])
+                        self.assertError(f"{part}.{key} is written in another language")
 
     def test_direction_cannot_contradict_the_language(self):
         self.brief["meta"]["dir"] = "rtl"
@@ -274,6 +410,46 @@ class Rendering(Base):
         out = self.render()
         self.assertIn("<summary>More detail: A typical day at the front desk</summary>", out)
         self.assertIn("They call each unconfirmed patient", out)
+
+    def test_folded_titles_show_words_not_symbols(self):
+        block = self.brief["sections"]["market"][-1]
+        block.update(title="**Bold** & `code`", detail=True)
+        self.assertIn("Bold &amp; code</summary>", self.render())
+
+    def test_table_cells_name_their_column_on_a_phone(self):
+        table = self.find("table")
+        out = self.render().split('class="stacked">')[1].split("</table>")[0]
+        for column in table["columns"][1:]:
+            self.assertEqual(out.count(f'data-label="{bb.plain(column)}"'), len(table["rows"]))
+        self.assertEqual(out.count('role="row"'), len(table["rows"]) + 1)
+
+    def test_feature_table_names_each_product_when_it_stacks(self):
+        card = self.find("scorecard")
+        out = self.render().split('class="matrix">')[1].split("</table>")[0]
+        for name in card["products"]:
+            self.assertEqual(out.count(f'data-label="{bb.plain(name)}"'), len(card["features"]) + 1)
+        groups = len({f.get("category") for f in card["features"]})
+        self.assertEqual(out.count('role="row"'), len(card["features"]) + groups + 2)
+        self.assertEqual(out.count('role="rowheader"'), len(card["features"]) + groups + 1)
+
+    def test_feature_table_is_never_folded(self):
+        page = self.render()
+        before = page[page.index('class="block b-scorecard"'):page.index('class="matrix"')]
+        self.assertNotIn("<details", before)
+
+    def test_text_outside_the_blocks_sits_in_a_card(self):
+        page = self.render()
+        self.assertEqual(page.count('<div class="lead"><h2 '), page.count('<section class="sec'))
+
+    def test_source_numbers_stay_with_their_mark(self):
+        page = self.render()
+        self.assertRegex(page, r'<span class="marks"><span class="ev ev-sourced">[^<]+</span> <span class="cites">')
+
+    def test_title_on_a_table_is_reported(self):
+        self.assertFalse([w for w in bb.validate(self.brief, self.dir)[1] if "does not show its title" in w])
+        self.find("table")["title"] = "Lost title"
+        self.assertTrue([w for w in bb.validate(self.brief, self.dir)[1] if "Put the words in caption" in w])
+        self.assertNotIn("Lost title", self.render())
 
     def add_screen(self):
         (self.dir / "a.png").write_bytes(PNG)

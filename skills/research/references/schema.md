@@ -12,7 +12,7 @@
     "lang": "en",
     "alternate": { "lang": "ar", "href": "brief.ar.html" }
   },
-  "summary": { "headline": "…", "points": ["…", "…"] },
+  "summary": { "headline": "…", "points": ["**Short label.** Full sentence.", "…"] },
   "takeaways": { "overview": "…", "users": "…", "current": "…", "workflow": "…", "competitors": "…", "business": "…", "market": "…", "swot": "…", "next": "…" },
   "sources": [
     { "id": "s1", "title": "…", "publisher": "…", "date": "2025", "url": "https://…", "accessed": "12 March 2026" }
@@ -46,7 +46,7 @@ Text accepts `**bold**`, `*emphasis*`, `` `code` `` and `[label](https://…)`. 
 
 ## Blocks
 
-Every block has a `type`. All except `heading` and `table` can take a `title`. Any block can be `"internal": true`, which leaves it out of `--public` builds, or `"detail": true`, which folds it. Neighbouring detail blocks share one fold. Sections open as tabs. A section with five or more titled blocks also gets small tabs named after those titles, so keep titles under five words and give the first block one.
+Every block has a `type`. All except `heading` and `table` can take a `title`: a table shows its `caption` instead. Any block can be `"internal": true`, which leaves it out of `--public` builds, or `"detail": true`, which folds it. Neighbouring detail blocks share one fold. Sections open as tabs. Each block gets its own card. A section with five or more titled blocks, or three in `next`, also gets small tabs named after those titles, so keep titles under five words and give the first block one.
 
 | Type | Fields |
 |---|---|
@@ -59,7 +59,7 @@ Every block has a `type`. All except `heading` and `table` can take a `title`. A
 | `stats` | `items`: `value`, `label`. Up to 4, and only for figures that matter |
 | `workflow` | `steps`: `who`, `action`, optional `system`, `manual`, `pain`, `critical` (true); `unsolved` |
 | `mechanics` | `items`: `name`, `kind` (`direct` or `indirect`), optional `summary`, `steps` (claims), `unsolved` |
-| `scorecard` | `products`, `own` (live product only, must match a name in `products`), `features` |
+| `scorecard` | `products`, `own` (live product only, must match a name in `products`; `--public` builds leave it out), `features` |
 | `map` | `x` and `y`: `low`, `high` labels; `points`: `name`, `x`, `y` (0 to 100), optional `role` (`today` or `target`); `target_evidence` |
 | `roadmap` | `v1`, `v2`: claims |
 | `screens` | `items`: see below |
@@ -86,4 +86,14 @@ Every block has a `type`. All except `heading` and `table` can take a `title`. A
   "url": "https://…", "article": "Set up reminders" }
 ```
 
-Screens with the same competitor and job become one numbered flow, in the order listed. `competitor` must match the name in `mechanics`. Each flow needs at least one `takeaway`. `job` is `setup` or `maintenance`. `src` is relative to `brief.json` and needs `alt` and `url`. If there is no screen, replace `src` and `alt` with `"missing_reason": "…"`, saying where you looked. Images can be PNG, JPEG, GIF or WebP.
+Screens with the same competitor and job become one numbered flow, in the order listed. `competitor` must match the name in `mechanics`. Each flow needs at least one `takeaway`. `job` is `setup` or `maintenance`. `src` is relative to `brief.json` and needs `alt` and `url`. Images can be PNG, JPEG, GIF or WebP.
+
+If there is no screen, replace `src` and `alt` with `missing_reason`, saying where you looked. Every other field stays. `shows` then says how the feature works according to the article's text:
+
+```json
+{ "title": "Setting up reminders", "competitor": "Rival", "kind": "direct", "job": "setup",
+  "missing_reason": "Help center and developer docs checked. The articles have no images.",
+  "shows": "According to the article, each reminder has its own channel and timing.",
+  "takeaway": "We should ask for a live demo before comparing the design.",
+  "url": "https://…", "article": "Set up reminders" }
+```

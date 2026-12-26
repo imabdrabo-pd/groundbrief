@@ -1,7 +1,7 @@
 /* GroundBrief
 
-   Two surfaces only: white cards on a near-white page. Inside a card, thin lines and space
-   separate things, not more boxes. A filled panel means "compare these" or "look here".
+   Two surfaces only: titles and tabs sit on a near-white page, and what you read sits in white cards,
+   one per part. Inside a card, thin lines and space separate things, not more boxes. A filled panel means "compare these" or "look here".
    Words step down from ink to body to muted. Lime marks only what matters most: critical steps, the reader's
    own product, and the current place in the contents. Lime is nearly invisible on white
    (1.1:1), so it always has dark text or a dark outline with it.
@@ -32,9 +32,8 @@ main:focus, .sources li:focus { outline: none; box-shadow: none; }
 .skip:focus { top: 1rem; }
 
 /* White cards on a near-white page */
-.hero, .toc, .opening, .sec { background: var(--card); border-radius: var(--radius); }
-.toc, .opening, .sec { border: 1px solid var(--line); }
-.opening, .sec { padding: clamp(1.25rem, 3.5vw, 2.75rem); }
+.hero, .toc { background: var(--card); border-radius: var(--radius); }
+.toc { border: 1px solid var(--line); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; padding-block: 1.25rem 3rem; }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
@@ -66,12 +65,9 @@ header.wrap { padding-top: 1.25rem; }
 .toc { position: sticky; top: 1.25rem; align-self: start; max-height: calc(100vh - 2.5rem); overflow-y: auto; padding: .75rem; }
 .toc p { padding: .5rem .75rem; font-weight: 600; color: var(--strong); }
 .toc ol { list-style: none; padding: 0; }
-.toc a { display: flex; gap: .75rem; align-items: center; min-height: 44px; padding: .375rem .625rem; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .9375rem; line-height: 1.3; }
-.toc a span { display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 6px; color: var(--muted); font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-.toc a span:empty { background: none; }
+.toc a { display: flex; align-items: center; min-height: 44px; padding: .375rem .875rem; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .9375rem; line-height: 1.3; }
 .toc a:hover { background: var(--panel); color: var(--ink); }
-.toc a[aria-current] { background: var(--panel); color: var(--ink); font-weight: 600; }
-.toc a[aria-current] span:not(:empty) { background: var(--lime); color: var(--ink); }
+.toc a[aria-current] { background: var(--lime); color: var(--ink); font-weight: 600; }
 
 /* Tabs: one section at a time. Added by the script, so the page still reads top to bottom without it. */
 [hidden] { display: none; }
@@ -79,7 +75,7 @@ header.wrap { padding-top: 1.25rem; }
 .tabs main { display: block; }
 .tabs .layout { min-height: 100vh; }
 .tabs main h2:focus { outline: none; box-shadow: none; }
-.tabs main h2:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
+.tabs main h2:focus-visible, .tabs :is(.lead, .summary):has(> h2:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 .inside .hero { padding-block: .625rem; gap: 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .inside .hero .sub, .inside .hero .facts, .inside .cover-top > p:first-child:not(.switch) { display: none; }
 .inside .hero > * { grid-row: 1; }
@@ -92,20 +88,24 @@ header.wrap { padding-top: 1.25rem; }
 .pager .next { margin-inline-start: auto; text-align: end; background: var(--ink); border-color: var(--ink); }
 .pager .next b, .pager .next small { color: #fff; }
 .pager .next:hover { background: var(--body); }
-.subtabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
-.subtabs button { min-height: 44px; padding: .375rem 1rem; font: inherit; font-size: .9375rem; font-weight: 500; line-height: 1.3; color: var(--body); background: var(--panel); border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.subtabs button:hover { border-color: var(--edge); }
-.subtabs button[aria-selected=true] { background: var(--ink); color: #fff; font-weight: 600; }
-.subpanel > .block:first-child { margin-top: 1.75rem; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1.25rem; background: var(--page); border-bottom: 1px solid var(--line); }
+.subtabs button { min-height: 44px; margin-bottom: -1px; padding: .625rem 0; font: inherit; font-size: .9375rem; font-weight: 500; line-height: 1.3; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.subtabs button:hover { border-color: var(--edge); color: var(--ink); }
+.subtabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
 /* The tab already says it */
 @media screen { .subpanel > .block:first-child > h3:first-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
+@media screen { .tabs :is(.lead, .summary) > h2:not(#h-sources) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
 /* Opening: the answer, its key points, then how far to trust them */
 .summary h2 { font-size: 1rem; color: var(--muted); font-weight: 600; }
-.summary .headline { font-size: clamp(1.5rem, 3.2vw, 2.25rem); line-height: 1.25; color: var(--ink); font-weight: 700; letter-spacing: -.02em; margin: .5rem 0 1rem; max-width: 30ch; text-wrap: balance; }
-.headline-marks { margin: -.25rem 0 1.75rem; }
-.summary ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem 2.5rem; }
-.summary li { border-top: 2px solid var(--strong); padding-top: .75rem; line-height: 1.55; color: var(--strong); }
+.summary .headline { font-size: clamp(1.375rem, 2.6vw, 1.75rem); line-height: 1.35; color: var(--ink); font-weight: 700; letter-spacing: -.018em; margin: .375rem 0 1rem; max-width: 40ch; text-wrap: balance; }
+.headline-marks { margin: -.25rem 0 1.25rem; }
+/* One point per row. The bold label sits on its own line, so the labels alone tell the story. */
+.summary ul { list-style: none; padding: 0; }
+.summary li { border-top: 1px solid var(--line); padding: 1rem 0; line-height: 1.6; }
+.summary li:last-child { padding-bottom: 0; }
+.summary li > strong:first-child { display: block; }
 .evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 2.5rem; margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: .9375rem; line-height: 1.5; }
 .evidence h2 { font-size: 1rem; font-weight: 600; }
 .evidence p { color: var(--muted); margin-top: .125rem; }
@@ -122,13 +122,16 @@ header.wrap { padding-top: 1.25rem; }
 .ev-inferred::before { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
 .ev-unverified::before { border-style: dashed; }
 .cites { white-space: nowrap; }
-.cites a { display: inline-block; min-width: 1.5rem; min-height: 1.5rem; line-height: 1.5rem; padding-inline: .3rem; text-align: center; font-size: .8125rem; font-weight: 600; color: var(--body); background: var(--panel-strong); border-radius: 6px; text-decoration: none; font-variant-numeric: tabular-nums; }
+/* Quiet on purpose: the claim comes first, the number is there when it is wanted. The tap area is larger than it looks. */
+.cites a { position: relative; display: inline-block; min-width: 1.125rem; line-height: 1.125rem; padding-inline: .2rem; text-align: center; font-size: .75rem; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cites a::after { content: ""; position: absolute; inset: -.25rem -.125rem; }
+.marks:not(.long) { white-space: nowrap; }
 .cites a:hover { background: var(--body); color: #fff; }
 
-/* Sections: number and name, then the point, then the proof */
-.sec > h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.125rem; font-weight: 600; color: var(--muted); }
-.sec-n { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 8px; background: var(--ink); color: #fff; font-size: .9375rem; font-variant-numeric: tabular-nums; }
-.point { margin-top: .875rem; font-size: clamp(1.375rem, 2.6vw, 1.75rem); line-height: 1.3; font-weight: 700; color: var(--ink); letter-spacing: -.018em; max-width: 40ch; text-wrap: pretty; }
+/* Sections: the point, then the proof. The contents list already names the open section, so its name is only drawn in print and without tabs. */
+.lead h2 { font-size: .9375rem; font-weight: 600; color: var(--muted); }
+.sources h2 { font-size: 1.375rem; color: var(--ink); }
+.point { margin-top: .375rem; font-size: clamp(1.375rem, 2.6vw, 1.75rem); line-height: 1.3; font-weight: 700; color: var(--ink); letter-spacing: -.018em; max-width: 40ch; text-wrap: pretty; }
 .blind { margin-top: .75rem; font-size: .9375rem; color: var(--muted); }
 .block { margin-top: 2.5rem; }
 .b-heading + .block { margin-top: 1rem; }
@@ -165,17 +168,23 @@ li::marker { color: var(--edge); }
 .callout.warning { background: var(--panel); border-inline-start: 4px solid var(--ink); }
 .callout.gap { background: var(--card); border: 1.5px dashed var(--edge); }
 .callout p { max-width: 68ch; }
+.team-only { margin-bottom: 1.25rem; }
 .callout .tone { font-size: .875rem; font-weight: 600; color: var(--muted); margin-bottom: .125rem; }
 .callout h3 { margin-bottom: .375rem; }
 .callout .tone + p { margin-top: 0; }
-.callout .cites a { background: var(--card); }
+.callout.insight .cites a, .is-critical .cites a, .q-opportunities .cites a { border-color: #d3dca6; }
 
 .stats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.25rem 2rem; max-width: none !important; }
 .stats li { border-top: 2px solid var(--strong); padding: .75rem 1rem 0 0; line-height: 1.5; }
 .num { display: block; font-size: clamp(1.75rem, 3.5vw, 2.25rem); line-height: 1.2; letter-spacing: -.025em; color: var(--ink); font-weight: 700; }
 
 /* Tables */
-.scroll { overflow-x: auto; }
+/* A shadow at an edge says there is more that way. The card colour covers it at the end. */
+.scroll { overflow-x: auto; background:
+  linear-gradient(90deg, var(--card) 40%, transparent) left / 3rem 100% no-repeat local,
+  linear-gradient(270deg, var(--card) 40%, transparent) right / 3rem 100% no-repeat local,
+  linear-gradient(90deg, rgb(0 0 0 / .16), transparent) left / 1rem 100% no-repeat scroll,
+  linear-gradient(270deg, rgb(0 0 0 / .16), transparent) right / 1rem 100% no-repeat scroll; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.5; }
 caption { text-align: start; font-weight: 650; color: var(--strong); padding: 0 0 .5rem; font-size: 1.1875rem; line-height: 1.25; }
 th, td { text-align: start; vertical-align: top; padding: .875rem 1.5rem .875rem 0; min-width: 8.5rem; }
@@ -183,8 +192,9 @@ th, td { text-align: start; vertical-align: top; padding: .875rem 1.5rem .875rem
 tbody tr + tr > *, tbody + tbody > tr:first-child > * { border-top: 1px solid var(--line); }
 thead th { color: var(--muted); font-weight: 500; font-size: .875rem; padding-block: .375rem; border-bottom: 1.5px solid var(--strong); }
 tbody th { color: var(--strong); font-weight: 600; min-width: 11rem; }
-.matrix tbody th[scope=row] { font-weight: 500; min-width: 15rem; }
-.matrix td { min-width: 7.5rem; }
+.matrix tbody th[scope=row] { font-weight: 500; min-width: 12rem; }
+.matrix :is(td, thead th) { min-width: 7rem; }
+.scroll:has(.matrix) { container-type: inline-size; }
 .matrix .group th { color: var(--strong); font-weight: 650; font-size: 1rem; padding-block: 1.5rem .5rem; }
 .matrix caption { display: none; }
 tfoot th, tfoot td { border-top: 2px solid var(--edge); color: var(--strong); }
@@ -206,7 +216,7 @@ tfoot th, tfoot td { border-top: 2px solid var(--edge); color: var(--strong); }
 .own .bar .low { background: var(--lime); border: 2px solid var(--ink); }
 .bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .upto { font-size: .875rem; color: var(--muted); }
-.b-scorecard .more { margin-top: 1.25rem; }
+.b-scorecard h4 { margin-block: 1.5rem .5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 
 /* Workflow: a timeline. Step, today and the break sit in the same columns on every row. */
 .workflow { list-style: none; padding: 0; counter-reset: wf; }
@@ -221,7 +231,6 @@ tfoot th, tfoot td { border-top: 2px solid var(--edge); color: var(--strong); }
 .block .who + .action { margin-top: .125rem; }
 .action { font-size: 1.0625rem; line-height: 1.4; color: var(--ink); font-weight: 600; }
 .block .action + .meta-line { margin-top: .375rem; }
-.is-critical .cites a { background: var(--card); }
 dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted); }
 .workflow dl { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: .5rem 2rem; font-size: 1rem; line-height: 1.45; }
 .workflow dl > div { grid-column: 1; }
@@ -242,7 +251,6 @@ dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted)
 .mechanics .meta-line { margin-top: .5rem; }
 .q h4 { margin-bottom: .5rem; }
 .q-opportunities { background: var(--lime-soft); border-color: transparent; }
-.q-opportunities .cites a { background: var(--card); }
 /* Title on one side, details on the other */
 .opps { list-style: none; padding: 0; border-top: 1.5px solid var(--strong); }
 .opps > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 2rem; padding-block: 1.25rem; }
@@ -319,6 +327,37 @@ dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted)
 :lang(ar) .point, :lang(ar) .headline { line-height: 1.55; }
 :lang(ar) em { font-style: normal; font-weight: 600; color: var(--strong); }
 
+/* Cards. Each part of a section gets its own, except the ones that already hold cards. */
+@media screen {
+  .lead, .summary, .evidence, .sec > .block, .subpanel > .block, .sec > .more, .subpanel > .more, .mechanics article, .q { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.125rem, 2.5vw, 1.5rem); margin-top: 1.25rem; }
+  .lead, .summary, .mechanics article, .q { margin-top: 0; }
+  .lead, .summary { position: relative; }
+  .tabs :is(.lead > .point, .summary > .headline) { margin-top: 0; }
+  .subtabs { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding-inline: clamp(1.125rem, 2.5vw, 1.5rem); }
+  .sec > .more, .subpanel > .more { padding-block: .25rem; }
+  .sources ol { padding-inline-start: 2rem; margin-top: 1rem; max-width: none; }
+  .q-opportunities { background: var(--lime-soft); }
+  :is(.sec, .subpanel) > :is(.b-mechanics, .b-swot, .b-roadmap, .b-callout, .b-heading) { background: none; border: 0; border-radius: 0; padding: 0; }
+  .callout.warning { background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--ink); }
+}
+
+/* On a wide screen the cover folds into a slim bar inside a section. The bar and the tabs stay in view. */
+@media screen and (min-width: 62.01rem) {
+  .layout { gap: 2rem; }
+  .tabs { --bar: 3.75rem; }
+  .inside { scroll-padding-top: 8rem; }
+  .inside header.wrap { position: sticky; top: 0; z-index: 6; max-width: none; padding: 0; }
+  .inside .hero { min-height: var(--bar); grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr) auto; padding: .5rem max(2rem, calc((100vw - 80rem) / 2 + 2rem)); border-radius: 0; }
+  .inside .cover-top { grid-column: 3; }
+  .inside .hero h1 { font-size: 1.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inside .hero .facts { display: flex; gap: 0; padding: 0; border: 0; font-size: .9375rem; }
+  .inside .facts dt, .inside .facts :is(.f-product, .f-role) { display: none; }
+  .inside .facts dd { color: #d6d6d6; font-weight: 400; }
+  .inside .facts .f-date dd::before { content: "\00b7"; margin-inline: .5rem; }
+  .inside .toc { top: calc(var(--bar) + 1.25rem); max-height: calc(100vh - var(--bar) - 2.5rem); }
+  .inside .subtabs { position: sticky; top: var(--bar); z-index: 3; }
+}
+
 @media (max-width: 62rem) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   /* Contents become a row of line tabs that scrolls sideways. The edges fade while there is more. */
@@ -333,11 +372,32 @@ dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted)
   .toc a, .toc a[aria-current] { min-height: 52px; gap: .375rem; padding: .25rem .875rem; border-radius: 0; background: none; border-block: 3px solid transparent; white-space: nowrap; }
   .toc a:hover { border-bottom-color: var(--line); }
   .toc a[aria-current] { border-bottom-color: var(--ink); }
-  .toc a span, .toc a[aria-current] span:not(:empty) { width: auto; height: auto; background: none; color: inherit; }
-  .toc a span:empty { display: none; }
   .toc a:focus-visible { outline-offset: -4px; box-shadow: none; }
   html { scroll-padding-top: 4.5rem; }
   .tabs .layout { grid-template-rows: auto 1fr; }
+}
+/* On a phone each table row becomes a card, so no column is out of sight. */
+@media screen and (max-width: 44rem) {
+  .stacked, .stacked :is(caption, tbody, tr, td, tbody th) { display: block; }
+  .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stacked tbody tr { padding-block: .875rem; }
+  .stacked tbody tr + tr { border-top: 1px solid var(--line); }
+  .stacked tbody tr > :is(th, td), [dir=rtl] .stacked tbody tr > :is(th, td) { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .stacked td { margin-top: .5rem; }
+  .stacked td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .875rem; }
+}
+/* The feature table does the same as soon as its columns no longer fit, on any screen. */
+@media screen {
+  @container (max-width: 48rem) {
+    .matrix, .matrix :is(tbody, tfoot, .group, .group th) { display: block; }
+    .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .matrix tr:not(.group) { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .625rem .75rem; padding-block: .875rem; border-top: 1px solid var(--line); }
+    .matrix tr > :is(th, td), [dir=rtl] .matrix tr > :is(th, td), .matrix tbody th[scope=row] { min-width: 0; padding: 0; border: 0; }
+    .matrix tr:not(.group) > th { grid-column: 1 / -1; }
+    .matrix .group th, [dir=rtl] .matrix .group th { padding-block: 1.5rem .625rem; }
+    .matrix td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .875rem; }
+    .matrix tfoot tr:not(.group) { border-top: 2px solid var(--edge); }
+  }
 }
 @media (max-width: 44rem) {
   body { font-size: 1rem; }
@@ -356,7 +416,8 @@ dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted)
   .plot-in { inset-inline: 2.75rem; }
   .dot b { max-width: 6rem; font-size: .8125rem; }
   .facts { grid-template-columns: 1fr 1fr; }
-  .subtabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 3rem; }
+  .subtabs { border-inline: 0; border-radius: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; margin-inline: calc(-1 * clamp(.75rem, 3vw, 2rem)); padding-inline: clamp(.75rem, 3vw, 2rem); scroll-padding-inline: 3rem; }
+  .subtabs button { margin-bottom: 0; }
   .subtabs button { flex: none; }
   .pager small { display: block; }
 }
@@ -385,7 +446,7 @@ dt { font-size: .875rem; line-height: 1.5; font-weight: 400; color: var(--muted)
   .sec { border-top: 1px solid var(--edge); border-radius: 0; }
   h2, h3, h4, h5, .point { break-after: avoid; }
   tr, article, .q, .callout, .unsolved, .evidence, .workflow > li, .screens > li, .opps > li { break-inside: avoid; }
-  .scroll { overflow: visible; }
+  .scroll { overflow: visible; background: none; }
   th, td, .matrix td, .matrix tbody th[scope=row] { min-width: 0; padding: .35rem .5rem .35rem 0; }
   table { font-size: 8pt; }
 }

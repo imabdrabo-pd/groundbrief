@@ -23,10 +23,10 @@
       "s3"
     ],
     "points": [
-      "Receptionists spend the first hour of the day calling patients one by one, then keep a paper list for last-minute gaps.",
-      "All three clinic products we checked send reminders. None offers a freed slot to waiting patients without manual work.",
-      "Refilling matters more to the owner than reminding, because an empty chair still costs staff time.",
-      "The biggest unknown is whether patients will accept an offer at short notice. Test that before designing the screen."
+      "**The morning goes to calls.** Receptionists spend the first hour of the day calling patients one by one, then keep a paper list for last-minute gaps.",
+      "**No automatic refills.** All three clinic products we checked send reminders. None offers a freed slot to waiting patients without manual work.",
+      "**Refilling comes first.** Refilling matters more to the owner than reminding, because an empty chair still costs staff time.",
+      "**Test this first.** The biggest unknown is whether patients will accept an offer at short notice. Test that before designing the screen."
     ]
   },
   "takeaways": {
@@ -349,24 +349,6 @@
             "missing_reason": "This product is invented for the sample, so there is nothing to capture.",
             "shows": "The slot turns red and stays on the calendar.",
             "takeaway": "Avoid showing a problem without the next action."
-          },
-          {
-            "title": "Sending one message to all unconfirmed visits",
-            "shows": "Unconfirmed visits are selected in the day view.",
-            "missing_reason": "This product is invented for the sample, so there is nothing to capture.",
-            "takeaway": "We should bring replies back into the calendar.",
-            "competitor": "Clinic One",
-            "kind": "direct",
-            "job": "maintenance"
-          },
-          {
-            "title": "One message to everyone waiting",
-            "shows": "Each guest gets the same offer, and the first to accept wins.",
-            "missing_reason": "This product is invented for the sample, so there is nothing to capture.",
-            "takeaway": "Avoid rewarding the fastest reply in health care.",
-            "competitor": "TableTurn",
-            "kind": "indirect",
-            "job": "maintenance"
           }
         ]
       },

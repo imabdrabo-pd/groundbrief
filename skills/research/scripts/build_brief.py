@@ -4,7 +4,8 @@
     python3 build_brief.py brief.json -o brief.html    build
     python3 build_brief.py brief.json --check          validate and print scores only
     python3 build_brief.py brief.json -o out.html --public
-                                                       leave out screenshots and internal blocks
+                                                       leave out screenshots, internal blocks
+                                                       and your own product's score
 
 Without -o the page goes next to the JSON: brief.html, or brief.public.html with --public.
 
@@ -43,6 +44,8 @@ BLIND_SPOT = {"designer": ["business"], "pm": ["users", "current"]}
 EVIDENCE = ("sourced", "inferred", "unverified")
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".gif": "image/gif", ".webp": "image/webp"}
+COMPETITORS = {"direct": 3, "indirect": 1}  # how many to study
+SCREEN_PRODUCTS, SCREENS_EACH = 2, 3  # screens for the strongest direct competitors, and how many for each
 SCORES = {"full": 1.0, "partial": 0.5, "none": 0.0, "unknown": None}
 
 # Every fixed word on the page. meta.labels can override any of them.
@@ -76,6 +79,7 @@ LABELS = {
     "screens_note": "Screenshots belong to their owners. Internal reference only: do not republish.",
     "screens_removed": "Screenshots are left out of this shareable version. Source links are kept.",
     "section_removed": "This section is left out of the shareable version.",
+    "team_only": "For your team only", "team_only_note": "Don't share this brief outside your team. It includes an assessment of your product.",
     "strengths": "Strengths", "weaknesses": "Weaknesses",
     "opportunities": "Opportunities", "threats": "Threats",
     "why_now": "Why now", "unlocks": "What it unlocks",
@@ -126,6 +130,7 @@ LABELS_AR = {
     "screens_note": "صور الشاشات ملك لأصحابها. للاستخدام الداخلي فقط، ولا يجوز نشرها.",
     "screens_removed": "لا تتضمن هذه النسخة صور الشاشات، وروابط المصادر باقية.",
     "section_removed": "لا تتضمن هذه النسخة محتوى هذا القسم.",
+    "team_only": "لفريقك فقط", "team_only_note": "لا تشارك هذا الموجز خارج الفريق، ففيه تقييم لمنتجك.",
     "strengths": "نقاط القوة", "weaknesses": "نقاط الضعف",
     "opportunities": "الفرص", "threats": "التهديدات",
     "why_now": "لماذا الآن", "unlocks": "ما يتيحه",
@@ -170,6 +175,32 @@ def arabic_share(*texts):
     return sum("\u0600" <= c <= "\u06ff" for c in letters) / len(letters) if letters else None
 
 
+def plain(text):
+    """The words alone, for places that can't show formatting."""
+    return re.sub(r"<[^>]+>", "", inline(text))
+
+
+# Names, addresses and codes, which stay as they are in either language.
+NOT_PROSE = {"type", "kind", "job", "role", "tone", "evidence", "sources", "scores", "id", "url", "src", "article",
+             "name", "competitor", "products", "own"}
+
+
+def prose(node):
+    """Every sentence a reader sees in part of the brief."""
+    if isinstance(node, str):
+        return [re.sub(r"https?://\S+", "", node)]
+    if isinstance(node, dict):
+        node = [v for k, v in node.items() if k not in NOT_PROSE]
+    return [t for v in node for t in prose(v)] if isinstance(node, list) else []
+
+
+def has_evidence(node):
+    """Whether any claim in here carries an evidence mark."""
+    if isinstance(node, dict):
+        return bool(node.get("evidence")) or any(has_evidence(v) for v in node.values())
+    return isinstance(node, list) and any(has_evidence(v) for v in node)
+
+
 def as_claim(item):
     return {"text": item} if isinstance(item, str) else item
 
@@ -189,6 +220,22 @@ def compute_scores(block):
             high += feature["weight"] * (1 if share is None else share)
         result[product] = (int(100 * low / possible + .5), int(100 * high / possible + .5))
     return result
+
+
+def without_own_score(brief):
+    """A copy for sharing, where no scorecard says how the user's own product did."""
+    brief = json.loads(json.dumps(brief))
+    for blocks in brief["sections"].values():
+        for block in blocks:
+            if block["type"] != "scorecard" or not block.get("own"):
+                continue
+            own = block.pop("own")
+            block["products"] = [p for p in block["products"] if p != own]
+            for feature in block["features"]:
+                feature["scores"].pop(own, None)
+            if not block["products"]:
+                block["internal"] = True  # nobody left to compare
+    return brief
 
 
 # ---------------------------------------------------------------- validation
@@ -247,6 +294,33 @@ def check_claims(items, where, err, allow_blank=False):
             err(f"{where}[{i}] must be text, or an object with text.")
 
 
+def check_outline(brief):
+    """Say where the outer structure has the wrong type. The other checks rely on it."""
+    problems = []
+
+    def need(value, kind, where):
+        if value is not None and not isinstance(value, kind):
+            problems.append(f'{where} must be {"an object, in braces" if kind is dict else "a list, in square brackets"}.')
+            return False
+        return value is not None
+
+    for key in ("meta", "summary", "takeaways"):
+        need(brief.get(key), dict, key)
+    if isinstance(brief.get("meta"), dict):
+        for key in ("product", "alternate", "labels", "section_titles"):
+            need(brief["meta"].get(key), dict, f"meta.{key}")
+    if need(brief.get("sources"), list, "sources"):
+        for i, source in enumerate(brief["sources"]):
+            if not isinstance(source, dict):
+                problems.append(f"sources[{i}] must be an object, in braces.")
+    if need(brief.get("sections"), dict, "sections"):
+        for key, blocks in brief["sections"].items():
+            for i, block in enumerate(blocks if need(blocks, list, f"sections.{key}") else []):
+                if not isinstance(block, dict):
+                    problems.append(f"{key}[{i}] must be an object with a type.")
+    return problems
+
+
 def check_shape(kind, block, where, err):
     """Catch values of the wrong type, which would otherwise print as code or single letters."""
     for field in BLOCK_TEXT:
@@ -264,6 +338,14 @@ def check_shape(kind, block, where, err):
             check_claims(row if row is not None else "", f"{where}.rows[{i}]", err, allow_blank=True)
     if kind == "scorecard" and not isinstance(block["products"], list):
         err(f"{where}.products must be a list.")
+    elif kind == "scorecard":
+        for i, name in enumerate(block["products"]):
+            if not isinstance(name, str) or is_blank(name):
+                err(f"{where}.products[{i}] must be a product name.")
+    if kind == "map":
+        for axis in ("x", "y"):
+            if not isinstance(block[axis], dict):
+                err(f"{where}.{axis} must be an object with low and high labels.")
     if kind in PARTS:
         parts = block[PARTS[kind]]
         if not isinstance(parts, list):
@@ -276,6 +358,8 @@ def check_shape(kind, block, where, err):
                 continue
             for field in PART_TEXT[kind]:
                 check_text(part.get(field), f"{label}.{field}", err)
+            if kind == "scorecard" and not isinstance(part.get("scores") or {}, dict):
+                err(f"{label}.scores must be an object with one score per product.")
             for field in PART_CLAIMS.get(kind, ()):
                 check_claims(part.get(field), f"{label}.{field}", err)
 
@@ -287,6 +371,9 @@ def validate(brief, base):
 
     if not isinstance(brief, dict):
         return ["The file must contain one JSON object."], []
+    outline = check_outline(brief)
+    if outline:
+        return outline, []
     meta = brief.get("meta") or {}
     for key in ("title", "market", "role", "date"):
         if not meta.get(key):
@@ -345,6 +432,9 @@ def validate(brief, base):
             if mark is not None and mark not in EVIDENCE:
                 err(f'{where}: evidence must be one of {", ".join(EVIDENCE)}.')
             refs = node.get("sources") or []
+            if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+                err(f'{where}.sources must be a list of source ids, such as ["s1"].')
+                refs = []
             for ref in refs:
                 cited.add(ref)
                 if ref not in source_ids:
@@ -367,6 +457,15 @@ def validate(brief, base):
         elif len(point.split()) > 30:
             warn(f"takeaways.{key} has {len(point.split())} words. Keep it under 30.")
     sections = brief.get("sections") or {}
+    if lang in LANGUAGES:
+        for key in SECTION_TITLES:
+            for where, part in ((f"takeaways.{key}", as_claim(takeaways.get(key) or "")), (f"sections.{key}", sections.get(key))):
+                share = arabic_share(*prose(part))
+                if share is not None and (share if lang == "ar" else 1 - share) < .3:  # room for product names and quotes
+                    err(f'meta.lang is "{lang}", but {where} is written in another language. Make them match.')
+    if not has_evidence(sections) and not has_evidence(takeaways):
+        warn("No claim in the sections has an evidence mark, so readers can't tell facts from guesses. "
+             "Mark each claim a decision could rest on as sourced, inferred or unverified.")
     for key in sections:
         if key not in SECTION_TITLES:
             err(f'Unknown section "{key}".')
@@ -395,6 +494,8 @@ def validate(brief, base):
                 for field in ITEM_REQUIRED[kind]:
                     if is_blank(item.get(field)):
                         err(f"{where}.items[{j}]: missing {field}.")
+            if kind in ("table", "heading") and block.get("title"):
+                warn(f'{where}: a {kind} does not show its title. Put the words in {REQUIRED[kind][0]} instead.')
             walk(block, where)
             check_block(kind, block, where, product, lang, base, err, warn)
 
@@ -404,13 +505,23 @@ def validate(brief, base):
         if kind not in seen:
             warn(f"No {kind} block, so the brief has no {why.replace('the ', '')}.")
     blocks = [b for key in SECTION_TITLES for b in sections.get(key) or []]
-    shown = {i.get("competitor") for b in blocks if b.get("type") == "screens" for i in b.get("items") or []}
-    for block in blocks:
-        for item in (block.get("items") or []) if block.get("type") == "mechanics" else []:
-            if item.get("name") not in shown:
-                tell = err if item.get("kind") == "direct" else warn
-                tell(f'No screens for {item.get("name")}. Add them from its help center, '
-                     "or add an entry with missing_reason saying where you looked.")
+
+    def items_of(kind):
+        found = [i for b in blocks if b.get("type") == kind for i in (b["items"] if isinstance(b.get("items"), list) else [])]
+        return [i for i in found if isinstance(i, dict)]
+    direct = {str(i.get("name")) for i in items_of("mechanics") if i.get("kind") == "direct"}
+    screens = [str(i.get("competitor")) for i in items_of("screens")]
+    needed = min(SCREEN_PRODUCTS, len(direct))
+    if len(direct & set(screens)) < needed:
+        err(f"Show screens for the {needed} strongest direct competitors. Add them from the help center, "
+            "or add an entry with missing_reason saying where you looked.")
+    # A product with only a missing_reason doesn't count: the next strongest shows its screens instead.
+    shown = {str(i.get("competitor")) for i in items_of("screens") if i.get("src")}
+    if len(shown) > SCREEN_PRODUCTS:
+        warn(f"{len(shown)} products have screens. Keep the {SCREEN_PRODUCTS} strongest direct competitors.")
+    for name in sorted(set(screens)):
+        if screens.count(name) > SCREENS_EACH:
+            warn(f"{name} has {screens.count(name)} screens. Keep the {SCREENS_EACH} that show the core feature best.")
     for unused in sorted(str(s) for s in source_ids - cited if s):
         warn(f'Source "{unused}" is never cited.')
     return errors, warnings
@@ -437,10 +548,16 @@ def check_block(kind, block, where, product, lang, base, err, warn):
         for item in block["items"]:
             if item.get("kind") not in ("direct", "indirect"):
                 err(f'{where}: {item.get("name")} needs kind "direct" or "indirect".')
-        if sum(i.get("kind") == "direct" for i in block["items"]) < 3:
-            warn(f"{where}: fewer than 3 direct competitors. Say why, or add more.")
+        for name, wanted in COMPETITORS.items():
+            found = sum(i.get("kind") == name for i in block["items"])
+            if found < wanted:
+                warn(f"{where}: {found} {name} competitors instead of {wanted}. Add one, or say why the market has fewer.")
+            elif found > wanted:
+                warn(f"{where}: {found} {name} competitors instead of {wanted}. Keep the ones this market uses most.")
     elif kind == "scorecard":
         products, own = block["products"], block.get("own")
+        for name in sorted({p for p in products if products.count(p) > 1}):
+            err(f"{where}: {name} is in products more than once.")
         if status == "existing" and own not in products:
             err(f"{where}: your product exists, so list it in products and name it in own.")
         if status != "existing" and own:
@@ -529,6 +646,8 @@ def check_block(kind, block, where, product, lang, base, err, warn):
 
 class Renderer:
     def __init__(self, brief, base, public=False):
+        if public:
+            brief = without_own_score(brief)
         self.brief, self.base, self.public = brief, base, public
         self.meta = brief["meta"]
         self.lang = LANGUAGES[self.meta["lang"]]
@@ -565,18 +684,20 @@ class Renderer:
 
     def marks(self, node):
         """Evidence tag and source links that follow a claim."""
-        out = ""
+        out = []
         mark = node.get("evidence")
         if mark:
             self.counts[mark] += 1
-            out += f' <span class="ev ev-{mark}">{self.t(mark)}</span>'
+            out.append(f'<span class="ev ev-{mark}">{self.t(mark)}</span>')
         refs = node.get("sources") or []
         if refs:
             links = " ".join(
                 f'<a href="#source-{self.numbers[r]}" aria-label="{self.t("source")} {self.numbers[r]}">{self.numbers[r]}</a>'
                 for r in refs)
-            out += f' <span class="cites">{links}</span>'
-        return out
+            out.append(f'<span class="cites">{links}</span>')
+        # A few numbers stay on the same line as their mark. A long row may wrap.
+        cls = "marks" if len(refs) < 4 else "marks long"
+        return f' <span class="{cls}">{" ".join(out)}</span>' if out else ""
 
     def claim(self, item):
         item = as_claim(item)
@@ -616,7 +737,7 @@ class Renderer:
         return f'<div class="callout {tone}">{head}{self.title(b)}<p>{inline(b["body"])}{self.marks(b)}</p></div>'
 
     def fold(self, label, inner):
-        return f'<details class="more"><summary>{esc(label)}</summary>{inner}</details>'
+        return f'<details class="more"><summary>{plain(label)}</summary>{inner}</details>'
 
     def blocks(self, blocks):
         """Render a section. Neighbouring blocks marked "detail" share one fold."""
@@ -639,16 +760,25 @@ class Renderer:
         return out + release()
 
     def scroll(self, label, inner):
-        return f'<div class="scroll" role="region" aria-label="{esc(label)}" tabindex="0">{inner}</div>'
+        return f'<div class="scroll" role="region" aria-label="{plain(label)}" tabindex="0">{inner}</div>'
 
     def b_table(self, b):
         head = "".join(f'<th scope="col">{inline(c)}</th>' for c in b["columns"])
         rows = ""
         for row in b["rows"]:
             rows += f'<tr><th scope="row">{self.claim(row[0])}</th>' + "".join(
-                f"<td>{self.claim(c)}</td>" for c in row[1:]) + "</tr>"
-        table = f'<table><caption>{inline(b["caption"])}</caption><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>'
-        return self.scroll(b["caption"], table)
+                f'<td data-label="{plain(name)}">{self.claim(c)}</td>' for name, c in zip(b["columns"][1:], row[1:])) + "</tr>"
+        table = (f'<table class="stacked"><caption>{inline(b["caption"])}</caption><thead><tr>{head}</tr></thead>'
+                 f'<tbody>{rows}</tbody></table>')
+        return self.scroll(b["caption"], self.with_roles(table))
+
+    def with_roles(self, table):
+        """Rows become cards when space is tight. The roles keep it a table for screen readers there."""
+        for tag, role in (("table", "table"), ("thead", "rowgroup"), ("tbody", "rowgroup"), ("tfoot", "rowgroup"),
+                          ("tr", "row"), ("td", "cell"), ('th scope="col"', "columnheader"),
+                          ('th scope="row"', "rowheader"), ('th scope="rowgroup"', "rowheader")):
+            table = re.sub(rf"<{tag}(?=[ >])", f'<{tag} role="{role}"', table)
+        return table
 
     def b_stats(self, b):
         items = "".join(
@@ -711,17 +841,17 @@ class Renderer:
                 body += f'<tr class="group"><th scope="rowgroup" colspan="{len(b["products"]) + 2}">{inline(category)}</th></tr>'
             for f in features:
                 cells = "".join(
-                    f'<td><span class="sc sc-{f["scores"][p]}">{self.t(f["scores"][p])}</span></td>'
+                    f'<td data-label="{plain(p)}"><span class="sc sc-{f["scores"][p]}">{self.t(f["scores"][p])}</span></td>'
                     for p in b["products"])
                 body += (f'<tr><th scope="row">{inline(f["name"])}{self.marks(f)}</th>'
-                         f'<td>{self.t(weights[f["weight"]])} ({f["weight"]})</td>{cells}</tr>')
+                         f'<td data-label="{self.t("weight")}">{self.t(weights[f["weight"]])} ({f["weight"]})</td>{cells}</tr>')
             body += "</tbody>"
-        totals = "".join(f"<td><strong>{scores[p][0]}%</strong></td>" for p in b["products"])
+        totals = "".join(f'<td data-label="{plain(p)}"><strong>{scores[p][0]}%</strong></td>' for p in b["products"])
         label = self.labels["matrix_title"]
         table = (f'<table class="matrix"><caption>{esc(label)}</caption><thead><tr><th scope="col">{self.t("feature")}</th>'
                  f'<th scope="col">{self.t("weight")}</th>{head}</tr></thead>{body}'
                  f'<tfoot><tr><th scope="row" colspan="2">{self.t("total")}</th>{totals}</tr></tfoot></table>')
-        return out + self.fold(label, self.scroll(label, table))
+        return out + f"<h4>{esc(label)}</h4>" + self.scroll(label, self.with_roles(table))
 
     def b_map(self, b):
         x, y = b["x"], b["y"]
@@ -816,6 +946,15 @@ class Renderer:
 
     # page
 
+    def team_only(self):
+        """A reminder on the full version, when it says how the user's own product is doing."""
+        judged = any(b.get("own") or b.get("strengths") or b.get("weaknesses")
+                     for blocks in self.brief["sections"].values() for b in blocks)
+        if self.public or not judged:
+            return ""
+        return (f'<div class="callout warning team-only" role="note"><p><strong>{self.t("team_only")}.</strong> '
+                f'{self.t("team_only_note")}</p></div>')
+
     def page(self):
         meta, role = self.meta, self.meta["role"]
         titles = {**self.lang["titles"], **(meta.get("section_titles") or {})}
@@ -825,18 +964,18 @@ class Renderer:
         summary_html = (f'<section class="summary" id="summary" aria-labelledby="h-summary"><h2 id="h-summary">{self.t("summary")}</h2>'
                         f'<p class="headline">{inline(summary["headline"])}</p>{headline_marks}'
                         + (self.bullets(summary["points"]) if summary.get("points") else "") + "</section>")
-        nav = f'<li><a href="#summary"><span aria-hidden="true"></span>{self.t("summary")}</a></li>'
+        nav = f'<li><a href="#summary">{self.t("summary")}</a></li>'
         body = ""
-        for n, key in enumerate(ORDER[role], 1):
+        for key in ORDER[role]:
             point = (f'<p class="note">{self.t("section_removed")}</p>' if self.removed(key)
                      else f'<p class="point">{self.claim(self.brief["takeaways"][key])}</p>')
             blocks = self.blocks(self.brief["sections"][key])
             blind = ""
             if key in BLIND_SPOT[role]:
                 blind = f'<p class="blind"><strong>{self.t("blind_spot")}.</strong> {self.t("blind_spot_" + role)}</p>'
-            nav += f'<li><a href="#{key}"><span aria-hidden="true">{n}</span>{esc(titles[key])}</a></li>'
-            body += (f'<section class="sec" id="{key}" aria-labelledby="h-{key}"><h2 id="h-{key}">'
-                     f'<span class="sec-n" aria-hidden="true">{n}</span>{esc(titles[key])}</h2>{point}{blind}{blocks}</section>')
+            nav += f'<li><a href="#{key}">{esc(titles[key])}</a></li>'
+            body += (f'<section class="sec" id="{key}" aria-labelledby="h-{key}"><div class="lead"><h2 id="h-{key}">'
+                     f'{esc(titles[key])}</h2>{point}{blind}</div>{blocks}</section>')
         if self.sources:
             items = ""
             for n, s in enumerate(self.sources, 1):
@@ -845,14 +984,14 @@ class Renderer:
                 accessed = f'{self.t("accessed")} {esc(s["accessed"])}' if s.get("accessed") else ""
                 tail = ". ".join(x for x in (extra, accessed) if x)
                 items += f'<li id="source-{n}" tabindex="-1">{name}{". " + tail if tail else ""}</li>'
-            nav += f'<li><a href="#sources"><span aria-hidden="true"></span>{self.t("sources")}</a></li>'
-            body += f'<section class="sec sources" id="sources" aria-labelledby="h-sources"><h2 id="h-sources">{self.t("sources")}</h2><ol>{items}</ol></section>'
+            nav += f'<li><a href="#sources">{self.t("sources")}</a></li>'
+            body += f'<section class="sec sources" id="sources" aria-labelledby="h-sources"><div class="lead"><h2 id="h-sources">{self.t("sources")}</h2><ol>{items}</ol></div></section>'
 
         facts = [("market", meta["market"])]
         if (meta.get("product") or {}).get("name"):
             facts.append(("product", meta["product"]["name"]))
         facts += [("role", self.labels[role]), ("date", meta["date"])]
-        facts_html = "".join(f"<div><dt>{self.t(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in facts)
+        facts_html = "".join(f'<div class="f-{k}"><dt>{self.t(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in facts)
         subtitle = f'<p class="sub">{inline(meta["subtitle"])}</p>' if meta.get("subtitle") else ""
 
         switch = ""
@@ -886,7 +1025,7 @@ class Renderer:
 <header class="wrap"><div class="hero"><div class="cover-top"><p>{self.t('kind')}</p>{switch}</div><div><h1>{esc(meta['title'])}</h1>{subtitle}</div><dl class="facts">{facts_html}</dl></div></header>
 <div class="wrap layout">
 <nav class="toc" aria-label="{self.t('contents')}"><p>{self.t('contents')}</p><ol>{nav}</ol></nav>
-<main id="main" tabindex="-1"><div class="opening">{summary_html}{meter}</div>{body}
+<main id="main" tabindex="-1"><div class="opening">{self.team_only()}{summary_html}{meter}</div>{body}
 <nav class="pager" aria-label="{self.t('previous_tab')}, {self.t('next_tab')}" hidden><a class="prev" href="#summary"><small>{self.t('previous_tab')}</small><b></b></a><a class="next" href="#summary"><small>{self.t('next_tab')}</small><b></b></a></nav></main>
 </div>
 <footer class="wrap made"><p>{self.t('made')} <a href="https://imabdrabo.com">{self.t('maker')}</a></p></footer>
@@ -926,7 +1065,7 @@ def main(argv=None):
     parser.add_argument("brief", help="path to brief.json")
     parser.add_argument("-o", "--output", help="HTML file to write (default: next to the JSON)")
     parser.add_argument("--check", action="store_true", help="validate and print scores, write nothing")
-    parser.add_argument("--public", action="store_true", help="leave out screenshots and blocks marked internal")
+    parser.add_argument("--public", action="store_true", help="leave out screenshots, blocks marked internal and your own product's score")
     args = parser.parse_args(argv)
     use_utf8()
     source = Path(args.brief)

@@ -16,6 +16,7 @@ import ipaddress
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -25,7 +26,7 @@ import urllib.robotparser
 from html.parser import HTMLParser
 from pathlib import Path
 
-AGENT = "Mozilla/5.0 (compatible; groundbrief/2.1)"
+AGENT = "Mozilla/5.0 (compatible; groundbrief/1.1)"
 MAX_PAGE, MAX_IMAGE = 8_000_000, 15_000_000
 MAX_WIDTH = 1400
 # Whole words only, so "logout" is not taken for a logo.
@@ -99,7 +100,10 @@ class Redirects(urllib.request.HTTPRedirectHandler):
         check_url(newurl)
         if self.robots:
             check_robots(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        # Python before 3.11 doesn't know 308. It means the same as 307 here.
+        return super().redirect_request(req, fp, 307 if code == 308 else code, msg, headers, newurl)
+
+    http_error_308 = urllib.request.HTTPRedirectHandler.http_error_302
 
 
 def get(url, limit, robots=False):
@@ -114,10 +118,23 @@ def get(url, limit, robots=False):
     except urllib.error.HTTPError as e:
         raise HelpError(f"{url} answered {e.code}. If it opens in a browser, use a browser instead.")
     except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
-        raise HelpError(f"Couldn't open {url}: {getattr(e, 'reason', e)}")
+        reason = getattr(e, "reason", e)
+        if too_old_for(e):
+            raise HelpError(f"Couldn't open {url}: this Python ({sys.version.split()[0]}) is too old for the site's "
+                            "secure connection (TLS 1.3). The site has not refused. "
+                            "Run the script with a newer Python 3, or use a browser.")
+        raise HelpError(f"Couldn't open {url}: {reason}")
     if len(data) > limit:
         raise HelpError(f"{url} is too large.")
     return data, final, charset
+
+
+def too_old_for(error):
+    """Whether a secure connection failed because this Python can't speak TLS 1.3, as on macOS's built-in one."""
+    reason = getattr(error, "reason", None)
+    problem = reason if isinstance(reason, ssl.SSLError) else error  # urllib wraps the real one
+    return (isinstance(problem, ssl.SSLError) and not ssl.HAS_TLSv1_3
+            and any(word in str(problem).upper() for word in ("PROTOCOL_VERSION", "HANDSHAKE_FAILURE")))
 
 
 def quote(url):

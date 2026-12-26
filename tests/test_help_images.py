@@ -58,6 +58,40 @@ class HelpImages(unittest.TestCase):
                 hi.Redirects(True).redirect_request(request, None, 302, "", {}, "https://b.example/private/x")
             self.assertTrue(hi.Redirects(True).redirect_request(request, None, 302, "", {}, "https://b.example/open"))
 
+    def test_permanent_redirects_work_on_older_python(self):
+        opened = []
+        handler = hi.Redirects()
+        handler.parent = mock.Mock(open=lambda request, timeout=None: opened.append(request.full_url) or "page")
+        request = hi.urllib.request.Request("https://a.example/x")
+        request.timeout = 15
+        with mock.patch.object(hi, "check_url") as check:
+            self.assertEqual(handler.http_error_308(request, mock.Mock(), 308, "", {"location": "/y"}), "page")
+            check.assert_called_once_with("https://a.example/y")
+        self.assertEqual(opened, ["https://a.example/y"])
+
+    def fail_with(self, error, modern=False):
+        """The message for a page whose connection fails with this error."""
+        opener = mock.Mock(open=mock.Mock(side_effect=error))
+        with mock.patch.object(hi, "check_url"), mock.patch.object(hi.ssl, "HAS_TLSv1_3", modern), \
+                mock.patch.object(hi.urllib.request, "build_opener", return_value=opener):
+            with self.assertRaises(hi.HelpError) as caught:
+                hi.get("https://a.example/x", 10)
+        return str(caught.exception)
+
+    def test_an_old_python_is_not_reported_as_a_refusal(self):
+        old = hi.ssl.SSLError(1, "[SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol version (_ssl.c:1129)")
+        for error in (old, hi.urllib.error.URLError(old)):
+            self.assertIn("too old", self.fail_with(error))
+        self.assertNotIn("too old", self.fail_with(old, modern=True))
+        self.assertNotIn("too old", self.fail_with(hi.urllib.error.URLError("timed out")))
+        certificate = hi.ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+        self.assertNotIn("too old", self.fail_with(hi.urllib.error.URLError(certificate)))
+
+    def test_the_script_and_the_plugin_name_the_same_version(self):
+        import json
+        plugin = json.loads((Path(__file__).resolve().parent.parent / ".claude-plugin/plugin.json").read_text("utf-8"))
+        self.assertIn(f'groundbrief/{plugin["version"].rsplit(".", 1)[0]})', hi.AGENT)
+
     def test_connects_only_to_a_checked_address(self):
         local = [(2, 1, 6, "", ("192.168.1.1", 0))]
         with mock.patch.object(hi.socket, "getaddrinfo", return_value=local), \

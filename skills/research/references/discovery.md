@@ -1,6 +1,6 @@
 # Gaps and next steps
 
-The brief holds public knowledge. The rest lives with people. Pick what fits this reader's stage, data and biggest unknown from Step 1. Recommend 2 or 3 activities, never the whole list, and rewrite every question in the words of this domain.
+The brief holds public knowledge. The rest lives with people. Pick what fits this reader's stage, data and biggest unknown, if they mentioned them. Don't ask for them. Otherwise use the "Just starting" row. Recommend 2 or 3 activities, never the whole list, and rewrite every question in the words of this domain.
 
 ## Which activities
 

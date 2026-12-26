@@ -12,7 +12,7 @@
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   }
 
-  /* Long sections: one small tab per titled block */
+  /* Long sections: one small tab per titled block. The next steps are a to-do list, so they split sooner. */
   function split(section) {
     var groups = [];
     all(':scope > .block, :scope > .more', section).forEach(function (block) {
@@ -20,7 +20,7 @@
       if (title || !groups.length) groups.push({ title: title, blocks: [] });
       groups[groups.length - 1].blocks.push(block);
     });
-    if (groups.length < 5 || !groups[0].title) return;
+    if (groups.length < (section.id === 'next' ? 3 : 5) || !groups[0].title) return;
     var list = doc.createElement('div');
     list.className = 'subtabs';
     list.setAttribute('role', 'tablist');
@@ -51,7 +51,13 @@
       tab.setAttribute('aria-controls', panel.id);
       section.insertBefore(panel, g.blocks[0]);
       g.blocks.forEach(function (b) { panel.appendChild(b); });
-      tab.addEventListener('click', function () { pick(i, false); });
+      tab.addEventListener('click', function () {
+        pick(i, false);
+        // The row stays in view while reading. A new tab starts at its top, not halfway down.
+        var stuck = getComputedStyle(list).position === 'sticky';
+        var top = panel.getBoundingClientRect().top - list.getBoundingClientRect().bottom;
+        if (stuck && top < 0) scrollTo({ top: scrollY + top, behavior: 'instant' });
+      });
       panel.addEventListener('beforematch', function () { pick(i); });
       list.appendChild(tab);
       tabs.push(tab);
