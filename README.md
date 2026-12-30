@@ -6,7 +6,7 @@ A research skill for Claude. Use it before you design, for a whole domain or one
 
 ![The first page of a sample brief: a dark cover with the title Appointment no-shows, then the main finding, four key points with short labels and how many claims are sourced](docs/groundbrief-cover.png)
 
-**[See an example](#what-a-brief-looks-like)** · **[Install in Claude](#install-in-claude)** · **[Install in Claude Code](#install-in-claude-code)**
+**[See an example](#what-a-brief-looks-like)** · **[Install in Claude](#install-in-claude)** · **[Install in Claude Code](#install-in-claude-code)** · **[Install with skills.sh](#install-with-skillssh)**
 
 ## What you get
 
@@ -102,6 +102,18 @@ A ZIP file doesn't update itself. Download the new one and add it again.
 ### Without the plugin
 
 [Download the ZIP](https://github.com/imabdrabo-pd/groundbrief/releases/latest/download/groundbrief.zip), unzip it and put the `groundbrief` folder in `~/.claude/skills/`.
+
+## Install with skills.sh
+
+For Claude Code and other AI agents that support skills. You need [Node.js](https://nodejs.org). Run this in your project folder:
+
+```bash
+npx skills add imabdrabo-pd/groundbrief
+```
+
+Add `-g` to the end to use it in every project. Then start a new session and ask for a brief. In Claude Code, you can also type `/groundbrief`.
+
+To get new versions, run `npx skills update groundbrief`. If you already have the plugin, you don't need this one too.
 
 ## What it needs
 
