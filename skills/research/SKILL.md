@@ -2,6 +2,8 @@
 name: research
 description: Research a product domain or a specific feature and build a GroundBrief, an evidence-marked brief covering users, current workflows, competitors, business model, market, SWOT and discovery next steps. Use when a product designer or product manager wants deep context on a feature area before discovery, design or roadmap work, for example "brief me on [topic]", "I'm starting work on [feature]", "I need context on [domain]", "research [feature area]" or "what do I need to know about [domain]". Suits kickoffs, discovery sprints and early design exploration. Not for quick factual questions, code research, or a single competitor lookup.
 license: MIT
+metadata:
+  internal: true
 ---
 
 # GroundBrief

@@ -517,6 +517,18 @@ class Download(unittest.TestCase):
         self.assertEqual(packed, pack.contents(), "run: python3 tools/pack.py")
         self.assertIn(b"\nname: groundbrief\n", packed["groundbrief/SKILL.md"])
 
+    def test_skills_sh_lists_only_the_copy_called_groundbrief(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import pack
+        copied = {path.relative_to(pack.SKILLS_SH).as_posix(): path.read_bytes()
+                  for path in pack.SKILLS_SH.rglob("*")
+                  if path.is_file() and "__pycache__" not in path.parts and path.name != ".DS_Store"}
+        self.assertEqual(copied, pack.contents(), "run: python3 tools/pack.py")
+        self.assertNotIn(b"internal: true", copied["groundbrief/SKILL.md"])
+        plugin = (ROOT / "skills/research/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("\nname: research\n", plugin)
+        self.assertIn("\nmetadata:\n  internal: true\n", plugin)
+
 
 class Credit(unittest.TestCase):
     def test_both_languages_credit_the_maker_with_a_link(self):
